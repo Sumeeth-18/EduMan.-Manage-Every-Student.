@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "eduman-erp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "../dist",
+    "not_found_handling": "single-page-application",
+    "binding": "ASSETS"
+  },
+  "vars": {
+    "FIREBASE_PROJECT_ID": "gen-lang-client-0216219597",
+    "FIRESTORE_DATABASE_ID": "ai-studio-eduman-21bb80b2-eeb5-4468-a076-80af8079df2c",
+    "ALLOWED_ORIGINS": "https://eduman.pages.dev,http://localhost:3000,http://localhost:5173",
+    "SUPER_ADMIN_EMAILS": "sumeeth.develops@gmail.com",
+    "RESEND_DAILY_CAP": "100",
+    "RESEND_MONTHLY_CAP": "3000",
+    "SMS_ENABLED": "false",
+    "STORAGE_ENABLED": "false"
+  }
+}
