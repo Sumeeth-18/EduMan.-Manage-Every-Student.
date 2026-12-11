@@ -375,45 +375,34 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
       (instTab === 'roles' && canManageCustomRoles));
 
   const instCtaLabel = showDrawer
-    ? 'Close Form'
+    ? 'Close'
     : instTab === 'branches'
-      ? 'Add Branch'
+      ? 'Add branch'
       : instTab === 'invites'
-        ? 'Invite Member'
-        : 'New Custom Role';
+        ? 'Invite member'
+        : 'New role';
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-4 dark:border-neutral-800">
-        <div>
-          <h1 className="font-serif text-2xl text-[#0E324D] dark:text-white">
-            {mode === 'staff' && 'Staff & Leave Requests'}
-            {mode === 'reports' && 'Reports & Exports'}
-            {mode === 'search' && 'Workspace Search'}
-            {mode === 'institute' && 'Institute & Roles'}
-            {mode === 'audit' && 'Audit Trail'}
-            {mode === 'privacy' && 'Privacy & Account Controls'}
-            {mode === 'superadmin' && 'Platform Console'}
-          </h1>
-          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-            {mode === 'staff' && 'Manage active institute members and staff leave approvals.'}
-            {mode === 'reports' && 'Export fee ledgers and generate quick operational summaries.'}
-            {mode === 'search' && 'Search across students, batches, and fee receipts.'}
-            {mode === 'institute' && 'Configure institute profile, branches, invites, roles, and plans.'}
-            {mode === 'audit' && 'Immutable record of key administrative actions.'}
-            {mode === 'privacy' && 'Review privacy controls and manage your personal account.'}
-            {mode === 'superadmin' && 'Monitor platform institutes and plan preview requests.'}
-          </p>
-        </div>
+    <div className="space-y-[1.5rem]">
+      <div className="flex flex-wrap items-center justify-between gap-[0.75rem] border-b border-neutral-200 pb-[0.875rem] dark:border-neutral-800">
+        <h1 className="eduman-page-title font-serif text-[#0E324D] dark:text-white">
+          {mode === 'staff' && 'Staff & leaves'}
+          {mode === 'reports' && 'Reports'}
+          {mode === 'search' && 'Search'}
+          {mode === 'institute' && 'Institute & roles'}
+          {mode === 'audit' && 'Audit log'}
+          {mode === 'privacy' && 'Privacy & account'}
+          {mode === 'superadmin' && 'Platform console'}
+        </h1>
 
         {showStaffCta && (
           <button
             type="button"
             onClick={() => setShowDrawer((v) => !v)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+            className="inline-flex min-h-[2.5rem] items-center gap-[0.375rem] rounded-lg bg-[#204E72] px-[1rem] py-[0.5rem] text-xs font-semibold text-white hover:bg-[#0E324D]"
           >
-            {showDrawer ? <X className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
-            {showDrawer ? 'Close Form' : 'Apply Leave'}
+            {showDrawer ? <X className="h-[1rem] w-[1rem]" aria-hidden="true" /> : <Plus className="h-[1rem] w-[1rem]" aria-hidden="true" />}
+            {showDrawer ? 'Close' : 'Apply leave'}
           </button>
         )}
 
@@ -421,9 +410,9 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
           <button
             type="button"
             onClick={() => setShowDrawer((v) => !v)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+            className="inline-flex min-h-[2.5rem] items-center gap-[0.375rem] rounded-lg bg-[#204E72] px-[1rem] py-[0.5rem] text-xs font-semibold text-white hover:bg-[#0E324D]"
           >
-            {showDrawer ? <X className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+            {showDrawer ? <X className="h-[1rem] w-[1rem]" aria-hidden="true" /> : <Plus className="h-[1rem] w-[1rem]" aria-hidden="true" />}
             {instCtaLabel}
           </button>
         )}
@@ -432,10 +421,10 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
           <button
             type="button"
             onClick={handleExportFeesCsv}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+            className="inline-flex min-h-[2.5rem] items-center gap-[0.375rem] rounded-lg bg-[#204E72] px-[1rem] py-[0.5rem] text-xs font-semibold text-white hover:bg-[#0E324D]"
           >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            Export Fee CSV
+            <Download className="h-[1rem] w-[1rem]" aria-hidden="true" />
+            Export CSV
           </button>
         )}
       </div>
@@ -455,14 +444,14 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
 
       {mode === 'staff' && (
         <div className="space-y-5">
-          <div className="inline-flex rounded-lg border border-neutral-200 bg-white p-1 dark:border-neutral-800 dark:bg-[#171717]">
+          <div className="inline-flex flex-wrap gap-[0.25rem] rounded-lg border border-neutral-200 bg-white p-[0.25rem] dark:border-neutral-800 dark:bg-[#171717]">
             <button
               type="button"
               onClick={() => {
                 setStaffTab('members');
                 setShowDrawer(false);
               }}
-              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-md px-[0.875rem] py-[0.375rem] text-xs font-semibold transition ${
                 staffTab === 'members'
                   ? 'bg-[#204E72] text-white'
                   : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
@@ -476,20 +465,20 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
                 setStaffTab('leaves');
                 setShowDrawer(false);
               }}
-              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-md px-[0.875rem] py-[0.375rem] text-xs font-semibold transition ${
                 staffTab === 'leaves'
                   ? 'bg-[#204E72] text-white'
                   : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
               }`}
             >
-              Leave Requests ({data.leaveRequests.length})
+              Leaves ({data.leaveRequests.length})
             </button>
           </div>
 
           {staffTab === 'members' && (
-            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold">
-                Staff & Parent Members ({data.members.length})
+            <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold">
+                Members ({data.members.length})
               </h2>
               <div className="mt-3 overflow-x-auto">
                 <table className="w-full text-left text-xs">
@@ -506,7 +495,7 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
                     {data.members.map((m) => (
                       <tr key={m.uid}>
                         <td className="py-2.5 pr-3 font-medium">{m.displayName}</td>
-                        <td className="py-2.5 pr-3 font-mono text-[11px]">{m.email}</td>
+                        <td className="py-2.5 pr-3 font-mono text-xs">{m.email}</td>
                         <td className="py-2.5 pr-3">{formatRoleLabel(m.role, m.customRoleName)}</td>
                         <td className="py-2.5 pr-3 capitalize">{m.status}</td>
                         {canManageMembers && (
@@ -540,8 +529,8 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
           {staffTab === 'leaves' && (
             <>
               {showDrawer && isStaff && (
-                <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
-                  <h2 className="text-sm font-semibold">Apply for Staff Leave</h2>
+                <section className="eduman-card-pad rounded-xl border border-[#204E72]/30 bg-white dark:border-neutral-700 dark:bg-[#171717]">
+                  <h2 className="eduman-section-title font-semibold">Apply for leave</h2>
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
@@ -565,7 +554,7 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
                         )
                         .finally(() => setBusy(false));
                     }}
-                    className="mt-3 grid gap-3 sm:grid-cols-2"
+                    className="eduman-form-grid mt-[0.75rem]"
                   >
                     <input
                       type="date"
@@ -587,24 +576,24 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
                       placeholder="Reason for leave *"
                       value={leaveReason}
                       onChange={(e) => setLeaveReason(e.target.value)}
-                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111] sm:col-span-2"
+                      className="col-span-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
                     />
-                    <div className="sm:col-span-2">
+                    <div className="col-span-full">
                       <button
                         type="submit"
                         disabled={busy}
-                        className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white"
+                        className="min-h-[2.5rem] rounded-lg bg-[#204E72] px-[1.25rem] py-[0.5rem] text-xs font-semibold text-white"
                       >
-                        Submit Leave Request
+                        Submit request
                       </button>
                     </div>
                   </form>
                 </section>
               )}
 
-              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-                <h2 className="text-sm font-semibold">
-                  Staff Leave Requests ({data.leaveRequests.length})
+              <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
+                <h2 className="eduman-section-title font-semibold">
+                  Leave requests ({data.leaveRequests.length})
                 </h2>
                 {data.leaveRequests.length === 0 ? (
                   <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
@@ -666,18 +655,18 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
       )}
 
       {mode === 'reports' && (
-        <section className="rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-[#171717]">
+        <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-sm font-semibold">Operational & Financial Summary</h2>
+            <h2 className="eduman-section-title font-semibold">Summary</h2>
             {canUseAiDraft && (
               <button
                 type="button"
                 disabled={aiSummarizing}
                 onClick={() => void handleSummarizeReportAi()}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-neutral-300 px-3.5 py-1.5 text-xs font-semibold hover:bg-neutral-50 disabled:opacity-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
+                className="inline-flex min-h-[2.375rem] items-center gap-[0.375rem] rounded-lg border border-neutral-300 px-[0.875rem] py-[0.375rem] text-xs font-semibold hover:bg-neutral-50 disabled:opacity-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
               >
-                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                {aiSummarizing ? 'Summarizing...' : 'AI Operational Summary'}
+                <Sparkles className="h-[0.875rem] w-[0.875rem]" aria-hidden="true" />
+                {aiSummarizing ? 'Summarizing...' : 'AI summary'}
               </button>
             )}
           </div>
@@ -685,28 +674,28 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
           {aiReportSummary && (
             <div className="mt-4 rounded-lg border border-neutral-200 bg-neutral-50 p-4 text-xs leading-relaxed dark:border-neutral-800 dark:bg-[#111111]">
               <p className="font-semibold text-[#204E72] dark:text-[#B3CCE0]">
-                Operational Summary (Draft)
+                Summary draft
               </p>
               <p className="mt-1.5 whitespace-pre-line">{aiReportSummary}</p>
             </div>
           )}
 
-          <div className="mt-6 grid gap-4 sm:grid-cols-3">
-            <div className="rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
+          <div className="eduman-grid-3 mt-[1.5rem]">
+            <div className="rounded-lg border border-neutral-200 p-[1rem] dark:border-neutral-800">
               <p className="text-xs text-neutral-500">Total Net Billed</p>
-              <p className="mt-1 font-mono text-lg font-bold tabular-nums">
+              <p className="eduman-kpi-value mt-1 font-mono font-bold">
                 {paiseToInr(data.feeLedgers.reduce((s, l) => s + l.netAmountPaise, 0))}
               </p>
             </div>
-            <div className="rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
+            <div className="rounded-lg border border-neutral-200 p-[1rem] dark:border-neutral-800">
               <p className="text-xs text-neutral-500">Total Collected</p>
-              <p className="mt-1 font-mono text-lg font-bold tabular-nums text-[#3F6038] dark:text-[#B0C9AB]">
+              <p className="eduman-kpi-value mt-1 font-mono font-bold text-[#3F6038] dark:text-[#B0C9AB]">
                 {paiseToInr(data.feeLedgers.reduce((s, l) => s + l.paidAmountPaise, 0))}
               </p>
             </div>
-            <div className="rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
+            <div className="rounded-lg border border-neutral-200 p-[1rem] dark:border-neutral-800">
               <p className="text-xs text-neutral-500">Outstanding Balance</p>
-              <p className="mt-1 font-mono text-lg font-bold tabular-nums">
+              <p className="eduman-kpi-value mt-1 font-mono font-bold">
                 {paiseToInr(data.feeLedgers.reduce((s, l) => s + l.balancePaise, 0))}
               </p>
             </div>
@@ -715,25 +704,25 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
       )}
 
       {mode === 'search' && (
-        <section className="rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-[#171717]">
+        <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-neutral-400" aria-hidden="true" />
+            <Search className="pointer-events-none absolute left-[0.875rem] top-[0.75rem] h-[1rem] w-[1rem] text-neutral-400" aria-hidden="true" />
             <input
               type="search"
               value={globalQuery}
               onChange={(e) => setGlobalQuery(e.target.value)}
               placeholder="Search students, codes, batches, or receipt numbers..."
               aria-label="Global workspace search"
-              className="w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-10 pr-4 text-sm focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111]"
+              className="w-full rounded-lg border border-neutral-300 bg-white py-[0.625rem] pl-[2.5rem] pr-[1rem] text-sm focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111]"
             />
           </div>
 
           {!qLower ? (
             <p className="py-8 text-center text-xs text-neutral-500 dark:text-neutral-400">
-              Enter at least 1 character to search records inside {data.institute.name}.
+              Type a name, code, batch, or receipt number.
             </p>
           ) : (
-            <div className="mt-6 grid gap-6 md:grid-cols-3">
+            <div className="eduman-grid-3 mt-[1.5rem]">
               <div>
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
                   Students ({matchedStudents.length})
@@ -811,17 +800,17 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
           </div>
 
           {instTab === 'settings' && (
-            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold">Institute Workspace Settings</h2>
+            <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold">Workspace profile</h2>
               {canManageInstitute ? (
-                <form onSubmit={(e) => void handleSaveInstitute(e)} className="mt-4 grid gap-3 sm:grid-cols-2">
+                <form onSubmit={(e) => void handleSaveInstitute(e)} className="eduman-form-grid mt-[1rem]">
                   <input
                     type="text"
                     required
                     value={instName}
                     onChange={(e) => setInstName(e.target.value)}
                     placeholder="Institute Name"
-                    className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111] sm:col-span-2"
+                    className="col-span-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
                   />
                   <input
                     type="text"
@@ -858,20 +847,20 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
                     value={instAddress}
                     onChange={(e) => setInstAddress(e.target.value)}
                     placeholder="Address"
-                    className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111] sm:col-span-2"
+                    className="col-span-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
                   />
-                  <div className="sm:col-span-2">
+                  <div className="col-span-full">
                     <button
                       type="submit"
                       disabled={busy}
-                      className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white"
+                      className="min-h-[2.5rem] rounded-lg bg-[#204E72] px-[1.25rem] py-[0.5rem] text-xs font-semibold text-white"
                     >
-                      Save Institute Settings
+                      Save settings
                     </button>
                   </div>
                 </form>
               ) : (
-                <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2">
+                <dl className="eduman-grid-2 mt-[1rem] text-xs">
                   <div>
                     <dt className="text-neutral-500">Institute</dt>
                     <dd className="font-semibold">{data.institute.name}</dd>
@@ -896,9 +885,9 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
           {instTab === 'branches' && (
             <div className="space-y-5">
               {showDrawer && canManageBranches && (
-                <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
-                  <h2 className="text-sm font-semibold">Add Branch</h2>
-                  <form onSubmit={(e) => void handleAddBranch(e)} className="mt-3 grid gap-3 sm:grid-cols-2">
+                <section className="eduman-card-pad rounded-xl border border-[#204E72]/30 bg-white dark:border-neutral-700 dark:bg-[#171717]">
+                  <h2 className="eduman-section-title font-semibold">Add branch</h2>
+                  <form onSubmit={(e) => void handleAddBranch(e)} className="eduman-form-grid mt-[0.75rem]">
                     <input
                       type="text"
                       required
@@ -929,21 +918,21 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
                       onChange={(e) => setBrPhone(e.target.value)}
                       className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
                     />
-                    <div className="sm:col-span-2">
+                    <div className="col-span-full">
                       <button
                         type="submit"
                         disabled={busy}
-                        className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white"
+                        className="min-h-[2.5rem] rounded-lg bg-[#204E72] px-[1.25rem] py-[0.5rem] text-xs font-semibold text-white"
                       >
-                        Save Branch
+                        Save branch
                       </button>
                     </div>
                   </form>
                 </section>
               )}
 
-              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-                <h2 className="text-sm font-semibold">Branches ({data.branches.length})</h2>
+              <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
+                <h2 className="eduman-section-title font-semibold">Branches ({data.branches.length})</h2>
                 <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
                   {data.branches.map((br) => (
                     <div key={br.id} className="py-2.5 text-xs">
@@ -960,16 +949,16 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
           {instTab === 'invites' && (
             <div className="space-y-5">
               {showDrawer && canManageMembers && (
-                <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
-                  <h2 className="text-sm font-semibold">Invite Staff or Parent Member</h2>
-                  <form onSubmit={(e) => void handleInviteMember(e)} className="mt-3 grid gap-3 sm:grid-cols-2">
+                <section className="eduman-card-pad rounded-xl border border-[#204E72]/30 bg-white dark:border-neutral-700 dark:bg-[#171717]">
+                  <h2 className="eduman-section-title font-semibold">Invite member</h2>
+                  <form onSubmit={(e) => void handleInviteMember(e)} className="eduman-form-grid mt-[0.75rem]">
                     <input
                       type="email"
                       required
                       placeholder="Verified Email Address *"
                       value={invEmail}
                       onChange={(e) => setInvEmail(e.target.value)}
-                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111] sm:col-span-2"
+                      className="col-span-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
                     />
                     <input
                       type="text"
@@ -999,7 +988,7 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
                         value={invCustomRoleId}
                         onChange={(e) => setInvCustomRoleId(e.target.value)}
                         aria-label="Select custom role"
-                        className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111] sm:col-span-2"
+                        className="col-span-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
                       >
                         <option value="">Select Custom Role Template...</option>
                         {data.customRoles.map((cr) => (
@@ -1009,21 +998,21 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
                         ))}
                       </select>
                     )}
-                    <div className="sm:col-span-2">
+                    <div className="col-span-full">
                       <button
                         type="submit"
                         disabled={busy}
-                        className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white"
+                        className="min-h-[2.5rem] rounded-lg bg-[#204E72] px-[1.25rem] py-[0.5rem] text-xs font-semibold text-white"
                       >
-                        Send Invitation
+                        Send invite
                       </button>
                     </div>
                   </form>
                 </section>
               )}
 
-              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-                <h2 className="text-sm font-semibold">Invitations ({data.invites.length})</h2>
+              <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
+                <h2 className="eduman-section-title font-semibold">Invitations ({data.invites.length})</h2>
                 {data.invites.length === 0 ? (
                   <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
                     No invitations sent yet.
@@ -1064,10 +1053,10 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
           {instTab === 'roles' && (
             <div className="space-y-5">
               {showDrawer && canManageCustomRoles && (
-                <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
-                  <h2 className="text-sm font-semibold">Custom Role Builder</h2>
+                <section className="eduman-card-pad rounded-xl border border-[#204E72]/30 bg-white dark:border-neutral-700 dark:bg-[#171717]">
+                  <h2 className="eduman-section-title font-semibold">Custom role</h2>
                   <form onSubmit={(e) => void handleCreateCustomRole(e)} className="mt-3 space-y-3">
-                    <div className="grid gap-3 sm:grid-cols-2">
+                    <div className="eduman-form-grid">
                       <input
                         type="text"
                         required
@@ -1093,7 +1082,7 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
                         <option value="admin">Base: Admin</option>
                       </select>
                     </div>
-                    <div className="max-h-52 space-y-1.5 overflow-y-auto rounded-lg border border-neutral-200 p-3 dark:border-neutral-800">
+                    <div className="max-h-[13rem] space-y-1.5 overflow-y-auto rounded-lg border border-neutral-200 p-3 dark:border-neutral-800">
                       {ALL_PERMISSIONS.map((perm) => (
                         <label key={perm.key} className="flex items-center gap-2 text-xs">
                           <input
@@ -1116,16 +1105,16 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
                     <button
                       type="submit"
                       disabled={busy}
-                      className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white"
+                      className="min-h-[2.5rem] rounded-lg bg-[#204E72] px-[1.25rem] py-[0.5rem] text-xs font-semibold text-white"
                     >
-                      Save Custom Role Template
+                      Save role
                     </button>
                   </form>
                 </section>
               )}
 
-              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-                <h2 className="text-sm font-semibold">Custom Roles ({data.customRoles.length})</h2>
+              <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
+                <h2 className="eduman-section-title font-semibold">Custom roles ({data.customRoles.length})</h2>
                 {data.customRoles.length === 0 ? (
                   <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
                     No custom roles created yet.
@@ -1147,20 +1136,20 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
           )}
 
           {instTab === 'plans' && (
-            <section className="rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold">Subscription Plans</h2>
+            <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold">Plans</h2>
               <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                Active plan: <span className="font-semibold">{PLAN_CATALOG[data.institute.planTier].label}</span>. Paid tiers are preview-only with no active billing.
+                Active: <span className="font-semibold">{PLAN_CATALOG[data.institute.planTier].label}</span> · Preview tiers only.
               </p>
 
-              <div className="mt-4 grid gap-4 md:grid-cols-3">
+              <div className="eduman-grid-3 mt-[1rem]">
                 {(['starter_free', 'growth_inr', 'multi_branch_pro'] as PlanTier[]).map((tierId) => {
                   const plan = PLAN_CATALOG[tierId];
                   const isCurrent = data.institute.planTier === tierId;
                   return (
                     <div
                       key={tierId}
-                      className={`flex flex-col justify-between rounded-xl border p-4 ${
+                      className={`flex flex-col justify-between rounded-xl border p-[1rem] ${
                         isCurrent
                           ? 'border-[#204E72] bg-[#B3CCE0]/10 dark:border-[#B3CCE0]/60 dark:bg-[#204E72]/20'
                           : 'border-neutral-200 dark:border-neutral-800'
@@ -1204,9 +1193,9 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
                               )
                               .finally(() => setBusy(false));
                           }}
-                          className="mt-4 min-h-[38px] rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
+                          className="mt-4 min-h-[2.375rem] rounded-lg border border-neutral-300 px-[0.75rem] py-[0.375rem] text-xs font-semibold hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
                         >
-                          Request Preview Review
+                          Request preview
                         </button>
                       )}
                     </div>
@@ -1237,9 +1226,9 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
       )}
 
       {mode === 'audit' && (
-        <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-          <h2 className="text-sm font-semibold">
-            Institute Audit Log ({data.auditLogs.length})
+        <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
+          <h2 className="eduman-section-title font-semibold">
+            Audit entries ({data.auditLogs.length})
           </h2>
           {data.auditLogs.length === 0 ? (
             <p className="py-8 text-center text-sm text-neutral-500">No audit entries recorded yet.</p>
@@ -1257,19 +1246,19 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
                 <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
                   {data.auditLogs.map((log) => (
                     <tr key={log.id}>
-                      <td className="py-2.5 pr-3 font-mono text-[11px] tabular-nums">
+                      <td className="py-2.5 pr-3 font-mono text-xs tabular-nums">
                         {formatTimestamp(log.createdAt)}
                       </td>
                       <td className="py-2.5 pr-3">
                         {log.actorName} ({log.actorRole})
                       </td>
-                      <td className="py-2.5 pr-3 font-mono text-[11px] text-[#204E72] dark:text-[#B3CCE0]">
+                      <td className="py-2.5 pr-3 font-mono text-xs text-[#204E72] dark:text-[#B3CCE0]">
                         {log.action}
                       </td>
                       <td className="py-2.5">
                         <p>{log.summary}</p>
                         {log.reason && (
-                          <p className="text-[11px] text-neutral-500">Reason: {log.reason}</p>
+                          <p className="text-xs text-neutral-500 dark:text-neutral-400">Reason: {log.reason}</p>
                         )}
                       </td>
                     </tr>
@@ -1282,14 +1271,14 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
       )}
 
       {mode === 'privacy' && (
-        <section className="rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-[#171717]">
-          <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
-            Privacy Notice & Account Controls
+        <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
+          <h2 className="eduman-section-title font-semibold text-[#0E324D] dark:text-white">
+            Privacy controls
           </h2>
           <p className="mt-2 text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">
-            EduMan stores only the minimum operational records required to run your institute — student profiles, verified guardian links, attendance registers, external payment receipts, and academic schedules. Student records are never used to train external AI models, no student-facing public directories exist, and all parent access requires staff verification and recorded guardian consent.
+            EduMan stores only operational records needed to run your institute. Student data is never used for AI model training, no public student directories exist, and parent links require staff verification.
           </p>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
+          <div className="mt-4 flex flex-wrap items-center gap-[0.75rem]">
             <button
               type="button"
               disabled={busy}
@@ -1302,11 +1291,11 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
                   })
                   .finally(() => setBusy(false));
               }}
-              className="min-h-[40px] rounded-lg bg-[#3F6038] px-4 py-2 text-xs font-semibold text-white"
+              className="min-h-[2.5rem] rounded-lg bg-[#3F6038] px-[1rem] py-[0.5rem] text-xs font-semibold text-white"
             >
               {userProfile.dpdpNoticeAcceptedAt
-                ? 'Privacy Notice Acknowledged'
-                : 'Acknowledge Privacy Notice'}
+                ? 'Notice acknowledged'
+                : 'Acknowledge notice'}
             </button>
             <button
               type="button"
@@ -1332,19 +1321,19 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
                     );
                 }
               }}
-              className="min-h-[40px] rounded-lg border border-red-300 px-4 py-2 text-xs font-medium text-red-700 hover:bg-red-50 dark:border-red-900/60 dark:text-red-300"
+              className="min-h-[2.5rem] rounded-lg border border-red-300 px-[1rem] py-[0.5rem] text-xs font-medium text-red-700 hover:bg-red-50 dark:border-red-900/60 dark:text-red-300"
             >
-              Delete My Personal Profile & Sign Out
+              Delete my profile
             </button>
           </div>
         </section>
       )}
 
       {mode === 'superadmin' && isSuperAdmin && (
-        <div className="space-y-6">
-          <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-            <h2 className="text-sm font-semibold">
-              Platform Institutes ({saInstitutes.length})
+        <div className="space-y-[1.5rem]">
+          <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
+            <h2 className="eduman-section-title font-semibold">
+              Institutes ({saInstitutes.length})
             </h2>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -1376,9 +1365,9 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
             </div>
           </section>
 
-          <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-            <h2 className="text-sm font-semibold">
-              Preview Plan Change Requests ({saPlanReqs.length})
+          <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
+            <h2 className="eduman-section-title font-semibold">
+              Plan requests ({saPlanReqs.length})
             </h2>
             {saPlanReqs.length === 0 ? (
               <p className="py-6 text-xs text-neutral-500">No plan preview requests submitted.</p>

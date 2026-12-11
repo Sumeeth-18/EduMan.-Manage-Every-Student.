@@ -45,7 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           rel="stylesheet"
         />
       </head>
-      <body className="min-h-screen font-sans antialiased" suppressHydrationWarning>
+      <body className="min-h-dvh font-sans antialiased" suppressHydrationWarning>
         {children}
       </body>
     </html>

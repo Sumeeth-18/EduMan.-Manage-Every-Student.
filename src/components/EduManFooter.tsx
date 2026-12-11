@@ -27,23 +27,17 @@ export const EduManFooter: React.FC<EduManFooterProps> = ({
   return (
     <>
       <footer className="border-t border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#151515]">
-        <div className="mx-auto flex max-w-6xl flex-col gap-8 px-6 py-10 md:flex-row md:items-center md:justify-between">
-          {/* App Name, Official Logo & Short Description */}
-          <div className="max-w-sm">
+        <div className="mx-auto flex max-w-[72rem] flex-col gap-8 px-[var(--space-page-x)] py-[clamp(1.75rem,3.5dvh,2.5rem)] md:flex-row md:items-center md:justify-between">
+          {/* App Name, Symbol & Short Description */}
+          <div className="max-w-[24rem]">
             <div className="flex items-center gap-3">
               <EduManLogo size="sm" />
-              <div>
-                <p className="font-serif text-lg leading-none text-[#0E324D] dark:text-white">
-                  EduMan.
-                </p>
-                <p className="mt-1 text-xs font-medium text-[#3F6038] dark:text-[#B0C9AB]">
-                  Manage Every Student
-                </p>
-              </div>
+              <p className="font-serif text-lg leading-none text-[#0E324D] dark:text-white">
+                EduMan.
+              </p>
             </div>
             <p className="mt-3 text-xs leading-relaxed text-neutral-600 dark:text-neutral-400">
-              Clean, secure institute management for student records, attendance, fee ledgers,
-              exams, and parent updates.
+              Calm institute management for students, attendance, fees, exams, and parent updates.
             </p>
           </div>
 
@@ -100,10 +94,10 @@ export const EduManFooter: React.FC<EduManFooterProps> = ({
             <button
               type="button"
               onClick={onCtaClick}
-              className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-lg bg-[#204E72] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0E324D]"
+              className="inline-flex min-h-[2.75rem] items-center gap-[0.5em] rounded-lg bg-[#204E72] px-[1.25em] py-[0.625em] text-sm font-semibold text-white transition hover:bg-[#0E324D]"
             >
               <span>{ctaLabel}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight className="h-[1em] w-[1em]" aria-hidden="true" />
             </button>
           </div>
         </div>

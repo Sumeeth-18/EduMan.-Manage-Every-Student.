@@ -10,10 +10,10 @@ interface EduManLogoProps {
 export const EduManLogo: React.FC<EduManLogoProps> = ({ size = 'md', className = '' }) => {
   const dims =
     size === 'sm'
-      ? 'h-9 w-9 p-1'
+      ? 'h-[2.25rem] w-[2.25rem] p-[0.22em]'
       : size === 'lg'
-        ? 'h-20 w-20 p-2'
-        : 'h-12 w-12 p-1.5';
+        ? 'h-[4.5rem] w-[4.5rem] p-[0.45em]'
+        : 'h-[3rem] w-[3rem] p-[0.3em]';
 
   return (
     <div
@@ -21,7 +21,7 @@ export const EduManLogo: React.FC<EduManLogoProps> = ({ size = 'md', className =
     >
       <img
         src="/brand/EduMan-Official-Logo.png"
-        alt="EduMan. — Manage Every Student official logo"
+        alt="EduMan. symbol"
         referrerPolicy="no-referrer"
         className="h-full w-full object-contain"
       />

@@ -484,7 +484,7 @@ export const EduManApp: React.FC = () => {
       <>
         <Suspense
           fallback={
-            <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-sm text-neutral-600 dark:bg-[#111111] dark:text-neutral-300">
+            <div className="flex min-h-dvh items-center justify-center bg-[#F8FAFC] text-sm text-neutral-600 dark:bg-[#111111] dark:text-neutral-300">
               Opening Guest Tour...
             </div>
           }
@@ -609,9 +609,9 @@ export const EduManApp: React.FC = () => {
     const countdownLabel = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 
     return (
-      <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-neutral-900 dark:bg-[#111111] dark:text-neutral-100">
+      <div className="flex min-h-dvh flex-col bg-[#F8FAFC] text-neutral-900 dark:bg-[#111111] dark:text-neutral-100">
         <header className="border-b border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#151515]">
-          <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4">
+          <div className="mx-auto flex max-w-[64rem] flex-wrap items-center justify-between gap-4 px-[var(--space-page-x)] py-[clamp(0.75rem,1.5dvh,1rem)]">
             <div className="flex items-center gap-3">
               <EduManLogo size="sm" />
               <span className="font-serif text-xl text-[#0E324D] dark:text-white">EduMan.</span>
@@ -621,43 +621,43 @@ export const EduManApp: React.FC = () => {
                 type="button"
                 onClick={handleToggleTheme}
                 aria-label="Toggle theme"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-[#191919] dark:text-neutral-200"
+                className="inline-flex h-[2.5rem] w-[2.5rem] items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-[#191919] dark:text-neutral-200"
               >
                 {theme === 'dark' ? (
-                  <Sun className="h-4 w-4" aria-hidden="true" />
+                  <Sun className="h-[1rem] w-[1rem]" aria-hidden="true" />
                 ) : (
-                  <Moon className="h-4 w-4" aria-hidden="true" />
+                  <Moon className="h-[1rem] w-[1rem]" aria-hidden="true" />
                 )}
               </button>
               <button
                 type="button"
                 onClick={() => void signOut(auth)}
-                className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3.5 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-[#191919] dark:text-neutral-200"
+                className="inline-flex min-h-[2.5rem] items-center gap-[0.45em] rounded-lg border border-neutral-200 bg-white px-[0.875em] py-[0.5em] text-xs font-medium text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-[#191919] dark:text-neutral-200"
               >
-                <LogOut className="h-4 w-4" aria-hidden="true" />
+                <LogOut className="h-[1em] w-[1em]" aria-hidden="true" />
                 Sign Out
               </button>
             </div>
           </div>
         </header>
 
-        <main className="mx-auto flex w-full max-w-md flex-1 items-center px-6 py-12">
-          <div className="w-full rounded-xl border border-neutral-200 bg-white p-7 dark:border-neutral-800 dark:bg-[#171717]">
-            <div className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-[#B3CCE0]/30 text-[#204E72] dark:bg-[#204E72]/30 dark:text-[#B3CCE0]">
+        <main className="mx-auto flex w-full max-w-[28rem] flex-1 items-center px-[var(--space-page-x)] py-[var(--space-page-y)]">
+          <div className="w-full rounded-xl border border-neutral-200 bg-white p-[clamp(1.25rem,3dvw,1.75rem)] dark:border-neutral-800 dark:bg-[#171717]">
+            <div className="inline-flex h-[2.75rem] w-[2.75rem] items-center justify-center rounded-lg bg-[#B3CCE0]/30 text-[#204E72] dark:bg-[#204E72]/30 dark:text-[#B3CCE0]">
               {otpStep === 'code' ? (
-                <KeyRound className="h-5 w-5" aria-hidden="true" />
+                <KeyRound className="h-[1.25rem] w-[1.25rem]" aria-hidden="true" />
               ) : (
-                <MailCheck className="h-5 w-5" aria-hidden="true" />
+                <MailCheck className="h-[1.25rem] w-[1.25rem]" aria-hidden="true" />
               )}
             </div>
-            <h1 className="mt-4 font-serif text-2xl text-[#0E324D] dark:text-white">
-              {otpStep === 'code' ? 'Enter 6-digit code' : 'Activate workspace access'}
+            <h1 className="mt-4 eduman-page-title font-serif text-[#0E324D] dark:text-white">
+              {otpStep === 'code' ? 'Verify your email' : 'Check your inbox'}
             </h1>
             <p className="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-300">
               {otpStep === 'code' ? (
                 <>
-                  Enter the unique 6-digit code sent to{' '}
-                  <span className="font-mono text-xs font-semibold text-neutral-900 dark:text-white">
+                  Code sent to{' '}
+                  <span className="font-mono text-xs font-semibold text-neutral-900 dark:text-white break-all">
                     {user.email}
                   </span>
                   . Expires in{' '}
@@ -668,8 +668,8 @@ export const EduManApp: React.FC = () => {
                 </>
               ) : (
                 <>
-                  Code verified. Open the activation link sent to{' '}
-                  <span className="font-mono text-xs font-semibold text-neutral-900 dark:text-white">
+                  Open the activation link sent to{' '}
+                  <span className="font-mono text-xs font-semibold text-neutral-900 dark:text-white break-all">
                     {user.email}
                   </span>
                   , then tap Continue.
@@ -697,7 +697,7 @@ export const EduManApp: React.FC = () => {
                     htmlFor="otp-code-input"
                     className="block text-xs font-medium text-neutral-700 dark:text-neutral-300"
                   >
-                    6-Digit Verification Code
+                    6-Digit Code
                   </label>
                   <input
                     id="otp-code-input"
@@ -709,28 +709,28 @@ export const EduManApp: React.FC = () => {
                     value={otpCode}
                     onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     placeholder="000000"
-                    className="mt-1.5 w-full rounded-lg border border-neutral-300 bg-white px-4 py-3 text-center font-mono text-2xl font-bold tracking-[0.45em] text-[#0E324D] focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111] dark:text-white"
+                    className="mt-1.5 w-full rounded-lg border border-neutral-300 bg-white px-4 py-3 text-center font-mono text-2xl font-bold tracking-[0.35em] text-[#0E324D] focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111] dark:text-white"
                   />
                 </div>
 
                 <button
                   type="submit"
                   disabled={verifyBusy || otpCode.length !== 6}
-                  className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[#204E72] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0E324D] disabled:opacity-60"
+                  className="inline-flex min-h-[2.875rem] w-full items-center justify-center gap-[0.5em] rounded-lg bg-[#204E72] px-[1.25em] py-[0.625em] text-sm font-semibold text-white transition hover:bg-[#0E324D] disabled:opacity-60"
                 >
-                  <span>{verifyBusy ? 'Verifying...' : 'Verify 6-Digit Code'}</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <span>{verifyBusy ? 'Verifying...' : 'Verify Code'}</span>
+                  <ArrowRight className="h-[1em] w-[1em]" aria-hidden="true" />
                 </button>
 
                 <button
                   type="button"
                   disabled={verifyBusy || otpCooldownSec > 0}
                   onClick={() => void handleSendOtpCode(user, true)}
-                  className="inline-flex min-h-[40px] w-full items-center justify-center rounded-lg border border-neutral-200 px-4 py-2 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-60 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                  className="inline-flex min-h-[2.5rem] w-full items-center justify-center rounded-lg border border-neutral-200 px-[1em] py-[0.5em] text-xs font-medium text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-60 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
                 >
                   {otpCooldownSec > 0
-                    ? `Resend 6-Digit Code (${otpCooldownSec}s)`
-                    : 'Resend 6-Digit Code'}
+                    ? `Resend Code (${otpCooldownSec}s)`
+                    : 'Resend Code'}
                 </button>
               </form>
             ) : (
@@ -739,19 +739,19 @@ export const EduManApp: React.FC = () => {
                   type="button"
                   disabled={verifyBusy}
                   onClick={() => void handleCheckEmailVerification()}
-                  className="mt-6 inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[#204E72] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0E324D] disabled:opacity-60"
+                  className="mt-6 inline-flex min-h-[2.875rem] w-full items-center justify-center gap-[0.5em] rounded-lg bg-[#204E72] px-[1.25em] py-[0.625em] text-sm font-semibold text-white transition hover:bg-[#0E324D] disabled:opacity-60"
                 >
-                  <span>{verifyBusy ? 'Checking...' : "I've Opened the Link — Continue"}</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <span>{verifyBusy ? 'Checking...' : "Continue"}</span>
+                  <ArrowRight className="h-[1em] w-[1em]" aria-hidden="true" />
                 </button>
 
                 <button
                   type="button"
                   disabled={verifyBusy}
                   onClick={() => void handleResendVerification()}
-                  className="mt-3 inline-flex min-h-[40px] w-full items-center justify-center rounded-lg border border-neutral-200 px-4 py-2 text-xs font-medium text-neutral-700 transition hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
+                  className="mt-3 inline-flex min-h-[2.5rem] w-full items-center justify-center rounded-lg border border-neutral-200 px-[1em] py-[0.5em] text-xs font-medium text-neutral-700 transition hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-300 dark:hover:bg-neutral-800"
                 >
-                  Resend Activation Link
+                  Resend Link
                 </button>
               </>
             )}
@@ -777,7 +777,7 @@ export const EduManApp: React.FC = () => {
 
   if (!userProfile) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-sm text-neutral-600 dark:bg-[#111111] dark:text-neutral-300">
+      <div className="flex min-h-dvh items-center justify-center bg-[#F8FAFC] text-sm text-neutral-600 dark:bg-[#111111] dark:text-neutral-300">
         Loading workspace profile...
       </div>
     );
@@ -788,7 +788,7 @@ export const EduManApp: React.FC = () => {
       <>
         <Suspense
           fallback={
-            <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-sm text-neutral-600 dark:bg-[#111111] dark:text-neutral-300">
+            <div className="flex min-h-dvh items-center justify-center bg-[#F8FAFC] text-sm text-neutral-600 dark:bg-[#111111] dark:text-neutral-300">
               Loading workspaces...
             </div>
           }
@@ -819,7 +819,7 @@ export const EduManApp: React.FC = () => {
 
   if (!workspaceData) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-sm text-neutral-600 dark:bg-[#111111] dark:text-neutral-300">
+      <div className="flex min-h-dvh items-center justify-center bg-[#F8FAFC] text-sm text-neutral-600 dark:bg-[#111111] dark:text-neutral-300">
         Opening workspace...
       </div>
     );
@@ -832,7 +832,7 @@ export const EduManApp: React.FC = () => {
     <>
       <Suspense
         fallback={
-          <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] text-sm text-neutral-600 dark:bg-[#111111] dark:text-neutral-300">
+          <div className="flex min-h-dvh items-center justify-center bg-[#F8FAFC] text-sm text-neutral-600 dark:bg-[#111111] dark:text-neutral-300">
             Opening workspace...
           </div>
         }

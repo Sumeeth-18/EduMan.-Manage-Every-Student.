@@ -44,18 +44,15 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
   const upcomingEvents = data.calendarEvents.slice(0, 4);
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-5 dark:border-neutral-800">
-        <div>
-          <p className="text-xs font-medium text-[#3F6038] dark:text-[#B0C9AB]">
-            {isStaff ? 'Institute Operations Overview' : 'Parent Portal Overview'} ·{' '}
-            {roleSource ? formatRoleLabel(roleSource.role, roleSource.customRoleName) : 'Super Admin'}
-          </p>
-          <h1 className="mt-1 font-serif text-3xl text-[#0E324D] dark:text-white">
+    <div className="space-y-[clamp(1.25rem,3dvh,2rem)]">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-4 dark:border-neutral-800">
+        <div className="min-w-0">
+          <h1 className="eduman-page-title font-serif text-[#0E324D] dark:text-white">
             {data.institute.name}
           </h1>
-          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-            Session {data.institute.sessionLabel} · {data.institute.branchName} · Code{' '}
+          <p className="mt-1 text-xs text-neutral-600 dark:text-neutral-400">
+            {roleSource ? formatRoleLabel(roleSource.role, roleSource.customRoleName) : 'Super Admin'} ·{' '}
+            {data.institute.sessionLabel} · {data.institute.branchName} ·{' '}
             <span className="font-mono">{data.institute.orgCode}</span>
           </p>
         </div>
@@ -65,9 +62,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('attendance')}
-              className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+              className="inline-flex min-h-[2.5rem] items-center gap-[0.45em] rounded-lg bg-[#204E72] px-[1em] py-[0.5em] text-xs font-semibold text-white hover:bg-[#0E324D]"
             >
-              <CheckSquare className="h-4 w-4" aria-hidden="true" />
+              <CheckSquare className="h-[1em] w-[1em]" aria-hidden="true" />
               Take Attendance
             </button>
           )}
@@ -75,128 +72,128 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
             <button
               type="button"
               onClick={() => onNavigate('fees')}
-              className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-4 py-2 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-[#181818] dark:text-neutral-100 dark:hover:bg-neutral-800"
+              className="inline-flex min-h-[2.5rem] items-center gap-[0.45em] rounded-lg border border-neutral-300 bg-white px-[1em] py-[0.5em] text-xs font-semibold text-neutral-800 hover:bg-neutral-50 dark:border-neutral-700 dark:bg-[#181818] dark:text-neutral-100 dark:hover:bg-neutral-800"
             >
-              <IndianRupee className="h-4 w-4" aria-hidden="true" />
-              Record External Payment
+              <IndianRupee className="h-[1em] w-[1em]" aria-hidden="true" />
+              Record Payment
             </button>
           )}
           {!isStaff && (
             <button
               type="button"
               onClick={() => onNavigate('communication')}
-              className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+              className="inline-flex min-h-[2.5rem] items-center gap-[0.45em] rounded-lg bg-[#204E72] px-[1em] py-[0.5em] text-xs font-semibold text-white hover:bg-[#0E324D]"
             >
-              <Megaphone className="h-4 w-4" aria-hidden="true" />
-              Message Institute
+              <Megaphone className="h-[1em] w-[1em]" aria-hidden="true" />
+              Message Staff
             </button>
           )}
         </div>
       </div>
 
       {/* KPI Grid */}
-      <section aria-label="Workspace key figures" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+      <section aria-label="Workspace key figures" className="eduman-grid-4">
+        <div className="rounded-xl border border-neutral-200 bg-white p-[var(--space-card)] dark:border-neutral-800 dark:bg-[#171717]">
           <div className="flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
-            <span>{isStaff ? 'Active Students' : 'Linked Children'}</span>
-            <GraduationCap className="h-4 w-4 text-[#204E72] dark:text-[#B3CCE0]" aria-hidden="true" />
+            <span>{isStaff ? 'Students' : 'Linked Children'}</span>
+            <GraduationCap className="h-[1rem] w-[1rem] text-[#204E72] dark:text-[#B3CCE0]" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-neutral-900 dark:text-white">
+          <p className="mt-2 font-mono eduman-kpi-value font-bold text-neutral-900 dark:text-white">
             {activeStudents}
           </p>
           <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-            Across {activeBatches} active batches
+            {activeBatches} active batches
           </p>
         </div>
 
-        <div className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+        <div className="rounded-xl border border-neutral-200 bg-white p-[var(--space-card)] dark:border-neutral-800 dark:bg-[#171717]">
           <div className="flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
-            <span>{isStaff ? 'Finalized Sessions' : 'Attendance Records'}</span>
-            <CheckSquare className="h-4 w-4 text-[#3F6038] dark:text-[#B0C9AB]" aria-hidden="true" />
+            <span>{isStaff ? 'Attendance' : 'Attendance'}</span>
+            <CheckSquare className="h-[1rem] w-[1rem] text-[#3F6038] dark:text-[#B0C9AB]" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-neutral-900 dark:text-white">
+          <p className="mt-2 font-mono eduman-kpi-value font-bold text-neutral-900 dark:text-white">
             {isStaff
               ? data.attendanceSessions.filter((s) => s.status === 'finalized').length
               : data.attendanceEntries.length}
           </p>
           <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
             {isStaff
-              ? `${data.attendanceSessions.filter((s) => s.status === 'draft').length} draft awaiting review`
-              : 'Verified finalized entries only'}
+              ? `${data.attendanceSessions.filter((s) => s.status === 'draft').length} draft pending`
+              : 'Finalized entries'}
           </p>
         </div>
 
         {canViewFees ? (
-          <div className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+          <div className="rounded-xl border border-neutral-200 bg-white p-[var(--space-card)] dark:border-neutral-800 dark:bg-[#171717]">
             <div className="flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
               <span>{isStaff ? 'Collected Fees' : 'Paid Fees'}</span>
-              <IndianRupee className="h-4 w-4 text-[#3F6038] dark:text-[#B0C9AB]" aria-hidden="true" />
+              <IndianRupee className="h-[1rem] w-[1rem] text-[#3F6038] dark:text-[#B0C9AB]" aria-hidden="true" />
             </div>
-            <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-neutral-900 dark:text-white">
+            <p className="mt-2 font-mono eduman-kpi-value font-bold text-neutral-900 dark:text-white">
               {paiseToInr(totalCollectedPaise)}
             </p>
             <p className="mt-1 font-mono text-xs tabular-nums text-neutral-500 dark:text-neutral-400">
-              Balance due: {paiseToInr(totalBalancePaise)}
+              Due: {paiseToInr(totalBalancePaise)}
             </p>
           </div>
         ) : (
-          <div className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+          <div className="rounded-xl border border-neutral-200 bg-white p-[var(--space-card)] dark:border-neutral-800 dark:bg-[#171717]">
             <div className="flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
               <span>Published Exams</span>
-              <Award className="h-4 w-4 text-[#204E72] dark:text-[#B3CCE0]" aria-hidden="true" />
+              <Award className="h-[1rem] w-[1rem] text-[#204E72] dark:text-[#B3CCE0]" aria-hidden="true" />
             </div>
-            <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-neutral-900 dark:text-white">
+            <p className="mt-2 font-mono eduman-kpi-value font-bold text-neutral-900 dark:text-white">
               {data.exams.filter((e) => e.published).length}
             </p>
             <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-              {data.homework.length} homework & materials posted
+              {data.homework.length} study items
             </p>
           </div>
         )}
 
-        <div className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+        <div className="rounded-xl border border-neutral-200 bg-white p-[var(--space-card)] dark:border-neutral-800 dark:bg-[#171717]">
           <div className="flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
-            <span>Queries & Corrections</span>
-            <UserCheck className="h-4 w-4 text-[#204E72] dark:text-[#B3CCE0]" aria-hidden="true" />
+            <span>Open Requests</span>
+            <UserCheck className="h-[1rem] w-[1rem] text-[#204E72] dark:text-[#B3CCE0]" aria-hidden="true" />
           </div>
-          <p className="mt-2 font-mono text-2xl font-bold tabular-nums text-neutral-900 dark:text-white">
+          <p className="mt-2 font-mono eduman-kpi-value font-bold text-neutral-900 dark:text-white">
             {openQueries + pendingCorrections}
           </p>
           <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-            {openQueries} open queries · {pendingCorrections} correction requests
+            {openQueries} queries · {pendingCorrections} updates
           </p>
         </div>
       </section>
 
       {/* Two-Column Action & Feed */}
-      <div className="grid gap-6 lg:grid-cols-12">
-        <section className="rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-[#171717] lg:col-span-7">
+      <div className="grid gap-6 @lg:grid-cols-12">
+        <section className="rounded-xl border border-neutral-200 bg-white p-[var(--space-card)] dark:border-neutral-800 dark:bg-[#171717] @lg:col-span-7">
           <div className="flex items-center justify-between border-b border-neutral-200 pb-3 dark:border-neutral-800">
-            <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
-              Recent Published Notices
+            <h2 className="eduman-section-title font-semibold text-[#0E324D] dark:text-white">
+              Notices
             </h2>
             <button
               type="button"
               onClick={() => onNavigate('communication')}
-              className="inline-flex items-center gap-1 text-xs font-medium text-[#204E72] hover:underline dark:text-[#B3CCE0]"
+              className="inline-flex items-center gap-[0.3em] text-xs font-medium text-[#204E72] hover:underline dark:text-[#B3CCE0]"
             >
-              Open Communication
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              View all
+              <ArrowUpRight className="h-[1em] w-[1em]" aria-hidden="true" />
             </button>
           </div>
 
           {publishedAnnouncements.length === 0 ? (
             <div className="py-8 text-center">
               <p className="text-sm text-neutral-500 dark:text-neutral-400">
-                No published announcements yet.
+                No notices published yet.
               </p>
               {isStaff && (
                 <button
                   type="button"
                   onClick={() => onNavigate('communication')}
-                  className="mt-3 inline-flex min-h-[38px] items-center rounded-lg border border-neutral-300 px-3.5 py-1.5 text-xs font-medium hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
+                  className="mt-3 inline-flex min-h-[2.375rem] items-center rounded-lg border border-neutral-300 px-[0.875em] py-[0.4em] text-xs font-medium hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
                 >
-                  Draft First Announcement
+                  Compose Notice
                 </button>
               )}
             </div>
@@ -209,8 +206,7 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
                       {ann.title}
                     </h3>
                     <span className="text-xs text-neutral-500 dark:text-neutral-400">
-                      Audience: {ann.audience} · Approved by {ann.approvedByName} ·{' '}
-                      {formatTimestamp(ann.createdAt)}
+                      {ann.audience} · {ann.approvedByName} · {formatTimestamp(ann.createdAt)}
                     </span>
                   </div>
                   <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">
@@ -222,10 +218,10 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
           )}
         </section>
 
-        <section className="rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-[#171717] lg:col-span-5">
+        <section className="rounded-xl border border-neutral-200 bg-white p-[var(--space-card)] dark:border-neutral-800 dark:bg-[#171717] @lg:col-span-5">
           <div className="flex items-center justify-between border-b border-neutral-200 pb-3 dark:border-neutral-800">
-            <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
-              Upcoming Academic Calendar
+            <h2 className="eduman-section-title font-semibold text-[#0E324D] dark:text-white">
+              Upcoming dates
             </h2>
             <button
               type="button"
@@ -268,9 +264,9 @@ export const OverviewView: React.FC<OverviewViewProps> = ({
 
           <div className="mt-5 border-t border-neutral-200 pt-4 dark:border-neutral-800">
             <p className="text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-              Quick Access Modules
+              Quick links
             </p>
-            <div className="mt-2.5 grid grid-cols-2 gap-2">
+            <div className="mt-2.5 grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
               <button
                 type="button"
                 onClick={() => onNavigate('students')}

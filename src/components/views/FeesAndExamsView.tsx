@@ -252,36 +252,27 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-4 dark:border-neutral-800">
-        <div>
-          <h1 className="font-serif text-2xl text-[#0E324D] dark:text-white">
-            {mode === 'fees' ? 'Fees & Receipts' : 'Exams & Results'}
-          </h1>
-          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-            {mode === 'fees'
-              ? 'Track student fee ledgers, record external payments, and print receipts.'
-              : isStaff
-                ? 'Create assessments, enter marks in draft mode, and publish results.'
-                : 'Published exam results for your linked children.'}
-          </p>
-        </div>
+      <div className="flex flex-wrap items-center justify-between gap-[0.75rem] border-b border-neutral-200 pb-[0.875rem] dark:border-neutral-800">
+        <h1 className="eduman-page-title font-serif text-[#0E324D] dark:text-white">
+          {mode === 'fees' ? 'Fees & receipts' : 'Exams & results'}
+        </h1>
 
         {showPrimaryCta && (
           <button
             type="button"
             onClick={() => setShowDrawer((v) => !v)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+            className="inline-flex min-h-[2.5rem] items-center gap-[0.375rem] rounded-lg bg-[#204E72] px-[1rem] py-[0.5rem] text-xs font-semibold text-white hover:bg-[#0E324D]"
           >
             {showDrawer ? (
-              <X className="h-4 w-4" aria-hidden="true" />
+              <X className="h-[1rem] w-[1rem]" aria-hidden="true" />
             ) : (
-              <Plus className="h-4 w-4" aria-hidden="true" />
+              <Plus className="h-[1rem] w-[1rem]" aria-hidden="true" />
             )}
             {showDrawer
-              ? 'Close Form'
+              ? 'Close'
               : mode === 'fees'
-                ? 'Assign Fee'
-                : 'Create Exam'}
+                ? 'Assign fee'
+                : 'New exam'}
           </button>
         )}
       </div>
@@ -301,20 +292,20 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
 
       {mode === 'fees' && (
         <div className="space-y-5">
-          <div className="inline-flex rounded-lg border border-neutral-200 bg-white p-1 dark:border-neutral-800 dark:bg-[#171717]">
+          <div className="inline-flex flex-wrap gap-[0.25rem] rounded-lg border border-neutral-200 bg-white p-[0.25rem] dark:border-neutral-800 dark:bg-[#171717]">
             <button
               type="button"
               onClick={() => {
                 setFeeTab('ledgers');
                 setShowDrawer(false);
               }}
-              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-md px-[0.875rem] py-[0.375rem] text-xs font-semibold transition ${
                 feeTab === 'ledgers'
                   ? 'bg-[#204E72] text-white'
                   : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
               }`}
             >
-              Fee Ledgers ({data.feeLedgers.length})
+              Ledgers ({data.feeLedgers.length})
             </button>
             <button
               type="button"
@@ -322,22 +313,22 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
                 setFeeTab('receipts');
                 setShowDrawer(false);
               }}
-              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-md px-[0.875rem] py-[0.375rem] text-xs font-semibold transition ${
                 feeTab === 'receipts'
                   ? 'bg-[#204E72] text-white'
                   : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
               }`}
             >
-              Payment Receipts ({data.feePayments.length})
+              Receipts ({data.feePayments.length})
             </button>
           </div>
 
           {showDrawer && isStaff && canCollectFees && feeTab === 'ledgers' && (
-            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
-                Assign Student Fee Ledger
+            <section className="eduman-card-pad rounded-xl border border-[#204E72]/30 bg-white dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold text-[#0E324D] dark:text-white">
+                Assign fee
               </h2>
-              <form onSubmit={(e) => void handleCreateLedger(e)} className="mt-4 grid gap-3 sm:grid-cols-3">
+              <form onSubmit={(e) => void handleCreateLedger(e)} className="eduman-form-grid mt-[1rem]">
                 <div>
                   <label htmlFor="fee-stu" className="block text-xs font-medium">
                     Student *
@@ -469,9 +460,9 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
                   <button
                     type="submit"
                     disabled={busy}
-                    className="w-full min-h-[38px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+                    className="w-full min-h-[2.375rem] rounded-lg bg-[#204E72] px-[1rem] py-[0.5rem] text-xs font-semibold text-white hover:bg-[#0E324D]"
                   >
-                    Save Fee Ledger
+                    Save ledger
                   </button>
                 </div>
               </form>
@@ -479,8 +470,8 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
           )}
 
           {feeTab === 'ledgers' && (
-            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold">Student Fee Ledgers ({data.feeLedgers.length})</h2>
+            <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold">Fee ledgers ({data.feeLedgers.length})</h2>
               {data.feeLedgers.length === 0 ? (
                 <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
                   No fee ledgers assigned yet.
@@ -504,11 +495,11 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
                         <tr key={l.id}>
                           <td className="py-2.5 pr-3">
                             <p className="font-medium">{l.studentName}</p>
-                            <p className="font-mono text-[11px] text-neutral-500">{l.studentCode}</p>
+                            <p className="font-mono text-xs text-neutral-500 dark:text-neutral-400">{l.studentCode}</p>
                           </td>
                           <td className="py-2.5 pr-3">
                             <p>{l.feeTitle}</p>
-                            <p className="text-[11px] text-neutral-500">Due {l.dueDate}</p>
+                            <p className="text-xs text-neutral-500 dark:text-neutral-400">Due {l.dueDate}</p>
                           </td>
                           <td className="py-2.5 pr-3 text-right font-mono tabular-nums">
                             {paiseToInr(l.netAmountPaise)}
@@ -521,7 +512,7 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
                           </td>
                           <td className="py-2.5 pr-3">
                             <span className="capitalize font-medium">{l.status}</span>
-                            <span className="block text-[11px] text-neutral-500">
+                            <span className="block text-xs text-neutral-500 dark:text-neutral-400">
                               {l.remindersPaused ? 'Reminders paused' : 'Active'}
                             </span>
                           </td>
@@ -550,9 +541,9 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
           )}
 
           {feeTab === 'receipts' && (
-            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold">
-                Payment Receipts & Adjustments ({data.feePayments.length})
+            <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold">
+                Receipts ({data.feePayments.length})
               </h2>
               {data.feePayments.length === 0 ? (
                 <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
@@ -608,9 +599,9 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
       {mode === 'exams' && (
         <div className="space-y-5">
           {!isStaff ? (
-            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold">
-                Published Exam Marks ({data.examMarks.length})
+            <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold">
+                Published marks ({data.examMarks.length})
               </h2>
               {data.examMarks.length === 0 ? (
                 <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
@@ -646,11 +637,11 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
           ) : (
             <>
               {showDrawer && canManageExams && (
-                <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
-                  <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
-                    Create Exam
+                <section className="eduman-card-pad rounded-xl border border-[#204E72]/30 bg-white dark:border-neutral-700 dark:bg-[#171717]">
+                  <h2 className="eduman-section-title font-semibold text-[#0E324D] dark:text-white">
+                    New exam
                   </h2>
-                  <form onSubmit={(e) => void handleCreateExam(e)} className="mt-4 grid gap-3 sm:grid-cols-3">
+                  <form onSubmit={(e) => void handleCreateExam(e)} className="eduman-form-grid mt-[1rem]">
                     <input
                       type="text"
                       required
@@ -681,7 +672,7 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
                       className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
                     />
                     <div>
-                      <label htmlFor="ex-date" className="block text-[11px] text-neutral-500">
+                      <label htmlFor="ex-date" className="block text-xs text-neutral-500 dark:text-neutral-400">
                         Date
                       </label>
                       <input
@@ -694,7 +685,7 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
                       />
                     </div>
                     <div>
-                      <label htmlFor="ex-max" className="block text-[11px] text-neutral-500">
+                      <label htmlFor="ex-max" className="block text-xs text-neutral-500 dark:text-neutral-400">
                         Max Marks
                       </label>
                       <input
@@ -707,7 +698,7 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
                       />
                     </div>
                     <div>
-                      <label htmlFor="ex-pass" className="block text-[11px] text-neutral-500">
+                      <label htmlFor="ex-pass" className="block text-xs text-neutral-500 dark:text-neutral-400">
                         Pass Marks
                       </label>
                       <input
@@ -719,24 +710,24 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
                         className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
                       />
                     </div>
-                    <div className="sm:col-span-3">
+                    <div className="col-span-full">
                       <button
                         type="submit"
                         disabled={busy}
-                        className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+                        className="min-h-[2.5rem] rounded-lg bg-[#204E72] px-[1.25rem] py-[0.5rem] text-xs font-semibold text-white hover:bg-[#0E324D]"
                       >
-                        Save Exam Draft
+                        Save draft
                       </button>
                     </div>
                   </form>
                 </section>
               )}
 
-              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-                <h2 className="text-sm font-semibold">Exams & Result Publication ({data.exams.length})</h2>
+              <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
+                <h2 className="eduman-section-title font-semibold">Exams ({data.exams.length})</h2>
                 {data.exams.length === 0 ? (
                   <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
-                    No exams configured yet. Click Create Exam above to add one.
+                    No exams yet.
                   </p>
                 ) : (
                   <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
@@ -789,14 +780,14 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
 
                 {selectedExam && (
                   <div className="mt-6 border-t border-neutral-200 pt-5 dark:border-neutral-800">
-                    <h3 className="text-sm font-semibold">
-                      Marks Entry — {selectedExam.title} (Max {selectedExam.maxMarks})
+                    <h3 className="eduman-section-title font-semibold">
+                      Marks — {selectedExam.title} (Max {selectedExam.maxMarks})
                     </h3>
                     <div className="mt-3 space-y-2.5">
                       {data.students
                         .filter((s) => s.batchIds.includes(selectedExam.batchId))
                         .map((s) => (
-                          <div key={s.id} className="flex items-center justify-between gap-3 text-xs">
+                          <div key={s.id} className="flex flex-wrap items-center justify-between gap-[0.75rem] text-xs">
                             <span>
                               {s.fullName} (<span className="font-mono">{s.studentCode}</span>)
                             </span>
@@ -811,7 +802,7 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
                                   [s.id]: Number(e.target.value),
                                 }))
                               }
-                              className="w-24 rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-right font-mono dark:border-neutral-700 dark:bg-[#111111]"
+                              className="w-[6rem] rounded-lg border border-neutral-300 bg-white px-[0.625rem] py-[0.375rem] text-right font-mono dark:border-neutral-700 dark:bg-[#111111]"
                             />
                           </div>
                         ))}
@@ -846,12 +837,12 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-[1rem]"
         >
-          <div className="w-full max-w-md rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-[#181818]">
-            <div className="flex items-start justify-between">
+          <div className="eduman-card-pad max-h-[85dvh] w-full max-w-[28rem] overflow-y-auto rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#181818]">
+            <div className="flex items-start justify-between gap-[0.75rem]">
               <div>
-                <h2 className="text-base font-semibold">Record External Fee Entry</h2>
+                <h2 className="text-base font-semibold">Record payment</h2>
                 <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
                   {activeLedger.studentName} · {activeLedger.feeTitle} · Balance{' '}
                   {paiseToInr(activeLedger.balancePaise)}
@@ -960,9 +951,9 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full min-h-[40px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+                className="w-full min-h-[2.5rem] rounded-lg bg-[#204E72] px-[1rem] py-[0.5rem] text-xs font-semibold text-white hover:bg-[#0E324D]"
               >
-                {busy ? 'Saving...' : 'Save Entry & Generate Receipt'}
+                {busy ? 'Saving...' : 'Save & generate receipt'}
               </button>
             </form>
           </div>
@@ -974,16 +965,16 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-[1rem]"
         >
-          <div className="w-full max-w-md rounded-xl border border-neutral-200 bg-white p-6 text-neutral-900 dark:border-neutral-800 dark:bg-[#181818] dark:text-neutral-100">
-            <div className="flex items-start justify-between border-b border-neutral-200 pb-3 dark:border-neutral-800">
+          <div className="eduman-card-pad max-h-[85dvh] w-full max-w-[28rem] overflow-y-auto rounded-xl border border-neutral-200 bg-white text-neutral-900 dark:border-neutral-800 dark:bg-[#181818] dark:text-neutral-100">
+            <div className="flex items-start justify-between gap-[0.75rem] border-b border-neutral-200 pb-3 dark:border-neutral-800">
               <div>
                 <h2 className="font-serif text-xl text-[#0E324D] dark:text-white">
                   {data.institute.name}
                 </h2>
-                <p className="text-xs text-neutral-500">
-                  Org Code: <span className="font-mono">{data.institute.orgCode}</span> · Official Receipt
+                <p className="text-xs text-neutral-500 dark:text-neutral-400">
+                  <span className="font-mono">{data.institute.orgCode}</span> · Receipt
                 </p>
               </div>
               <button
@@ -1033,7 +1024,7 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
               </div>
             </dl>
 
-            <p className="mt-4 text-[11px] text-neutral-500">
+            <p className="mt-4 text-xs text-neutral-500 dark:text-neutral-400">
               Recorded externally outside EduMan. EduMan does not process or hold funds.
             </p>
 

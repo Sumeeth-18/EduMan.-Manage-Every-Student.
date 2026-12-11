@@ -180,14 +180,14 @@ export const AuthGate: React.FC<AuthGateProps> = ({
   ];
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-neutral-900 dark:bg-[#111111] dark:text-neutral-100">
+    <div className="flex min-h-dvh flex-col bg-[#F8FAFC] text-neutral-900 dark:bg-[#111111] dark:text-neutral-100">
       {/* 3-Zone Top Navigation */}
       <header className="border-b border-neutral-200 bg-white/95 backdrop-blur dark:border-neutral-800 dark:bg-[#151515]/95">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-8 px-6 py-4">
+        <div className="mx-auto flex max-w-[72rem] flex-wrap items-center justify-between gap-4 px-[var(--space-page-x)] py-[clamp(0.75rem,1.5dvh,1rem)]">
           <button
             type="button"
             onClick={() => switchScreen('home')}
-            className="flex items-center gap-3 whitespace-nowrap shrink-0 text-left"
+            className="flex shrink-0 items-center gap-3 text-left"
           >
             <EduManLogo size="sm" />
             <span className="font-serif text-xl tracking-tight text-[#0E324D] dark:text-white">
@@ -197,14 +197,14 @@ export const AuthGate: React.FC<AuthGateProps> = ({
 
           <nav
             aria-label="Primary navigation"
-            className="hidden items-center gap-7 text-sm font-medium text-neutral-600 dark:text-neutral-300 md:flex"
+            className="hidden items-center gap-[clamp(1rem,2dvw,1.75rem)] text-sm font-medium text-neutral-600 dark:text-neutral-300 md:flex"
           >
             {footerLinks.map((link) => (
               <button
                 key={link.label}
                 type="button"
                 onClick={link.onClick}
-                className={`whitespace-nowrap shrink-0 transition hover:text-[#204E72] hover:underline dark:hover:text-[#B3CCE0] ${
+                className={`shrink-0 transition hover:text-[#204E72] hover:underline dark:hover:text-[#B3CCE0] ${
                   link.active ? 'font-semibold text-[#0E324D] dark:text-white' : ''
                 }`}
               >
@@ -213,24 +213,24 @@ export const AuthGate: React.FC<AuthGateProps> = ({
             ))}
           </nav>
 
-          <div className="flex items-center gap-3 shrink-0">
+          <div className="flex shrink-0 flex-wrap items-center gap-2.5">
             <PWAInstallButton compact />
             <button
               type="button"
               onClick={onToggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700 transition hover:bg-neutral-100 dark:border-neutral-800 dark:bg-[#191919] dark:text-neutral-200 dark:hover:bg-neutral-800"
+              className="inline-flex h-[2.5rem] w-[2.5rem] items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700 transition hover:bg-neutral-100 dark:border-neutral-800 dark:bg-[#191919] dark:text-neutral-200 dark:hover:bg-neutral-800"
             >
               {theme === 'dark' ? (
-                <Sun className="h-4 w-4" aria-hidden="true" />
+                <Sun className="h-[1rem] w-[1rem]" aria-hidden="true" />
               ) : (
-                <Moon className="h-4 w-4" aria-hidden="true" />
+                <Moon className="h-[1rem] w-[1rem]" aria-hidden="true" />
               )}
             </button>
             <button
               type="button"
               onClick={() => switchScreen(screen === 'signup' ? 'signin' : 'signup')}
-              className="inline-flex min-h-[40px] items-center gap-2 whitespace-nowrap shrink-0 rounded-lg bg-[#204E72] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#0E324D]"
+              className="inline-flex min-h-[2.5rem] shrink-0 items-center gap-[0.5em] rounded-lg bg-[#204E72] px-[1em] py-[0.5em] text-sm font-semibold text-white transition hover:bg-[#0E324D]"
             >
               <span>
                 {checkingSession
@@ -239,14 +239,14 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                     ? 'Sign In'
                     : 'Create Workspace'}
               </span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight className="h-[1em] w-[1em]" aria-hidden="true" />
             </button>
           </div>
         </div>
       </header>
 
       {/* Main Viewport — Single Focused Screen at a Time */}
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col justify-center px-6 py-12 lg:py-16">
+      <main className="eduman-container mx-auto flex w-full max-w-[72rem] flex-1 flex-col justify-center px-[var(--space-page-x)] py-[clamp(2rem,5dvh,4rem)]">
         <AnimatePresence mode="wait">
           {screen === 'home' && (
             <motion.section
@@ -255,79 +255,75 @@ export const AuthGate: React.FC<AuthGateProps> = ({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              className="space-y-14"
+              className="space-y-[clamp(2rem,5dvh,3.5rem)]"
             >
-              <div className="mx-auto max-w-3xl text-center">
-                <p className="text-sm font-medium text-[#3F6038] dark:text-[#B0C9AB]">
-                  EduMan. · Manage Every Student
-                </p>
-                <h1 className="mt-4 font-serif text-4xl leading-tight text-[#0E324D] dark:text-white sm:text-5xl [text-wrap:balance]">
-                  One calm workspace for every student, parent, batch, and fee ledger.
+              <div className="mx-auto max-w-[46rem] text-center">
+                <h1 className="eduman-hero-title font-serif text-[#0E324D] dark:text-white">
+                  Every student. One calm workspace.
                 </h1>
-                <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-neutral-600 dark:text-neutral-300">
-                  Built for tutors, tuition centres, and multi-branch institutes to manage daily
-                  operations clearly in one place.
+                <p className="mx-auto mt-4 max-w-[34rem] text-[clamp(0.95rem,0.9rem+0.25dvw,1.0625rem)] leading-relaxed text-neutral-600 dark:text-neutral-300">
+                  Students, attendance, fee ledgers, and parent updates in one place.
                 </p>
 
-                <div className="mt-8 flex flex-wrap items-center justify-center gap-3.5">
+                <div className="mt-[clamp(1.5rem,3dvh,2rem)] flex flex-wrap items-center justify-center gap-3.5">
                   <button
                     type="button"
                     onClick={() => switchScreen('signup')}
-                    className="inline-flex min-h-[48px] items-center gap-2.5 whitespace-nowrap rounded-lg bg-[#204E72] px-7 py-3 text-sm font-semibold text-white transition hover:bg-[#0E324D]"
+                    className="inline-flex min-h-[3rem] items-center gap-[0.6em] rounded-lg bg-[#204E72] px-[1.5em] py-[0.75em] text-sm font-semibold text-white transition hover:bg-[#0E324D]"
                   >
                     <span>Create Workspace</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    <ArrowRight className="h-[1em] w-[1em]" aria-hidden="true" />
                   </button>
                   <button
                     type="button"
                     onClick={onStartGuestTour}
-                    className="inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-lg border border-[#3F6038]/50 bg-[#B0C9AB]/20 px-6 py-3 text-sm font-semibold text-[#2C4727] transition hover:bg-[#B0C9AB]/35 dark:border-[#B0C9AB]/40 dark:bg-[#3F6038]/25 dark:text-[#B0C9AB] dark:hover:bg-[#3F6038]/40"
+                    className="inline-flex min-h-[3rem] items-center gap-[0.5em] rounded-lg border border-[#3F6038]/50 bg-[#B0C9AB]/20 px-[1.35em] py-[0.75em] text-sm font-semibold text-[#2C4727] transition hover:bg-[#B0C9AB]/35 dark:border-[#B0C9AB]/40 dark:bg-[#3F6038]/25 dark:text-[#B0C9AB] dark:hover:bg-[#3F6038]/40"
                   >
-                    <Compass className="h-4 w-4" aria-hidden="true" />
+                    <Compass className="h-[1em] w-[1em]" aria-hidden="true" />
                     <span>Guest Tour</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => switchScreen('signin')}
-                    className="inline-flex min-h-[48px] items-center gap-2 whitespace-nowrap rounded-lg border border-neutral-300 bg-white px-7 py-3 text-sm font-semibold text-neutral-800 transition hover:bg-neutral-100 dark:border-neutral-700 dark:bg-[#171717] dark:text-neutral-100 dark:hover:bg-neutral-800"
+                    className="inline-flex min-h-[3rem] items-center gap-[0.5em] rounded-lg border border-neutral-300 bg-white px-[1.5em] py-[0.75em] text-sm font-semibold text-neutral-800 transition hover:bg-neutral-100 dark:border-neutral-700 dark:bg-[#171717] dark:text-neutral-100 dark:hover:bg-neutral-800"
                   >
                     <span>Sign In</span>
                   </button>
                 </div>
               </div>
 
-              {/* Clean 4-item at-a-glance strip (EduSprint-Pro style) */}
-              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {/* Clean 4-item at-a-glance strip */}
+              <div className="eduman-grid-4">
                 {[
                   {
                     icon: GraduationCap,
                     title: 'Students & Parents',
-                    summary: 'Central student records with verified guardian links.',
+                    summary: 'Central records with verified guardian links.',
                   },
                   {
                     icon: CheckSquare,
-                    title: 'Batch Attendance',
-                    summary: 'Fast batch registers confirmed by teachers before publishing.',
+                    title: 'Attendance',
+                    summary: 'Fast batch registers reviewed before publishing.',
                   },
                   {
                     icon: IndianRupee,
                     title: 'Fee Ledgers',
-                    summary: 'Track balances, discounts, and printable payment receipts.',
+                    summary: 'Track balances, discounts, and receipts.',
                   },
                   {
                     icon: Award,
                     title: 'Exams & Notices',
-                    summary: 'Publish approved exam results, homework, and circulars.',
+                    summary: 'Publish results, homework, and circulars.',
                   },
                 ].map((card) => {
                   const Icon = card.icon;
                   return (
                     <div
                       key={card.title}
-                      className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]"
+                      className="rounded-xl border border-neutral-200 bg-white p-[var(--space-card)] dark:border-neutral-800 dark:bg-[#171717]"
                     >
-                      <div className="inline-flex h-10 w-10 items-center justify-center rounded-lg bg-[#B3CCE0]/30 text-[#204E72] dark:bg-[#204E72]/30 dark:text-[#B3CCE0]">
-                        <Icon className="h-5 w-5" aria-hidden="true" />
+                      <div className="inline-flex h-[2.5rem] w-[2.5rem] items-center justify-center rounded-lg bg-[#B3CCE0]/30 text-[#204E72] dark:bg-[#204E72]/30 dark:text-[#B3CCE0]">
+                        <Icon className="h-[1.25rem] w-[1.25rem]" aria-hidden="true" />
                       </div>
                       <h2 className="mt-3.5 text-sm font-semibold text-[#0E324D] dark:text-white">
                         {card.title}
@@ -352,56 +348,51 @@ export const AuthGate: React.FC<AuthGateProps> = ({
               className="space-y-8"
             >
               <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-6 dark:border-neutral-800">
-                <div>
-                  <h1 className="font-serif text-3xl text-[#0E324D] dark:text-white">
-                    Everything your institute needs, separated clearly
-                  </h1>
-                  <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
-                    Each module keeps staff, teachers, and parents focused on only what they need.
-                  </p>
-                </div>
+                <h1 className="eduman-page-title font-serif text-[#0E324D] dark:text-white">
+                  Clear tools for every team
+                </h1>
                 <button
                   type="button"
                   onClick={() => switchScreen('signup')}
-                  className="inline-flex min-h-[44px] items-center gap-2 whitespace-nowrap rounded-lg bg-[#204E72] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0E324D]"
+                  className="inline-flex min-h-[2.75rem] items-center gap-[0.5em] rounded-lg bg-[#204E72] px-[1.35em] py-[0.625em] text-sm font-semibold text-white transition hover:bg-[#0E324D]"
                 >
                   <span>Create Workspace</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowRight className="h-[1em] w-[1em]" aria-hidden="true" />
                 </button>
               </div>
 
-              <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="eduman-grid-3">
                 {[
                   {
                     title: 'Institutes & Branches',
-                    desc: 'Run multiple branches under isolated organisation codes and clean academic sessions.',
+                    desc: 'Isolated organisation codes and academic sessions for each campus.',
                   },
                   {
-                    title: 'Verified Guardian Access',
-                    desc: 'Parents view attendance, fees, homework, and results only for linked children.',
+                    title: 'Guardian Access',
+                    desc: 'Parents view attendance, fees, homework, and marks only for linked children.',
                   },
                   {
-                    title: 'Teacher-Reviewed Attendance',
-                    desc: 'Draft registers require explicit teacher review before finalising or alerting parents.',
+                    title: 'Reviewed Attendance',
+                    desc: 'Draft registers require explicit teacher review before publishing.',
                   },
                   {
                     title: 'External Fee Tracking',
-                    desc: 'Record cash, UPI, or bank transfer payments with partial balances and clean receipts.',
+                    desc: 'Record cash, UPI, or bank transfer payments with clean printable receipts.',
                   },
                   {
                     title: 'Schedules & Homework',
-                    desc: 'Share batch timetables, calendar events, and study material links effortlessly.',
+                    desc: 'Share weekly timetables, calendar dates, and study links effortlessly.',
                   },
                   {
-                    title: 'Role-Based Permissions',
-                    desc: 'Assign Owner, Admin, Teacher, Accountant, Receptionist, Parent, or custom roles.',
+                    title: 'Role Permissions',
+                    desc: 'Built-in Owner, Admin, Teacher, Accountant, Parent, and custom roles.',
                   },
                 ].map((item) => (
                   <div
                     key={item.title}
-                    className="rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-[#171717]"
+                    className="rounded-xl border border-neutral-200 bg-white p-[var(--space-card)] dark:border-neutral-800 dark:bg-[#171717]"
                   >
-                    <h2 className="text-base font-semibold text-[#0E324D] dark:text-white">
+                    <h2 className="eduman-section-title font-semibold text-[#0E324D] dark:text-white">
                       {item.title}
                     </h2>
                     <p className="mt-2 text-sm leading-relaxed text-neutral-600 dark:text-neutral-400">
@@ -420,15 +411,15 @@ export const AuthGate: React.FC<AuthGateProps> = ({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.16, ease: [0.16, 1, 0.3, 1] }}
-              className="mx-auto w-full max-w-md"
+              className="mx-auto w-full max-w-[28rem]"
             >
-              <div className="rounded-xl border border-neutral-200 bg-white p-7 dark:border-neutral-800 dark:bg-[#171717]">
+              <div className="rounded-xl border border-neutral-200 bg-white p-[clamp(1.25rem,3dvw,1.75rem)] dark:border-neutral-800 dark:bg-[#171717]">
                 {/* Two Clear Mode Tabs */}
                 <div className="grid grid-cols-2 gap-1 rounded-lg bg-neutral-100 p-1 dark:bg-[#111111]">
                   <button
                     type="button"
                     onClick={() => switchScreen('signin')}
-                    className={`min-h-[40px] rounded-md text-xs font-semibold transition ${
+                    className={`min-h-[2.5rem] rounded-md px-2 text-xs font-semibold transition ${
                       screen === 'signin'
                         ? 'bg-white text-[#0E324D] shadow-sm dark:bg-[#1E1E1E] dark:text-white'
                         : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100'
@@ -439,7 +430,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                   <button
                     type="button"
                     onClick={() => switchScreen('signup')}
-                    className={`min-h-[40px] rounded-md text-xs font-semibold transition ${
+                    className={`min-h-[2.5rem] rounded-md px-2 text-xs font-semibold transition ${
                       screen === 'signup'
                         ? 'bg-white text-[#0E324D] shadow-sm dark:bg-[#1E1E1E] dark:text-white'
                         : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100'
@@ -449,16 +440,9 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                   </button>
                 </div>
 
-                <div className="mt-6">
-                  <h1 className="font-serif text-2xl text-[#0E324D] dark:text-white">
-                    {screen === 'signin' ? 'Sign in to EduMan.' : 'Create your account'}
-                  </h1>
-                  <p className="mt-1.5 text-sm text-neutral-600 dark:text-neutral-400">
-                    {screen === 'signin'
-                      ? 'Access your institute workspace or parent portal.'
-                      : 'Sign up first, then name your institute workspace.'}
-                  </p>
-                </div>
+                <h1 className="mt-6 eduman-page-title font-serif text-[#0E324D] dark:text-white">
+                  {screen === 'signin' ? 'Sign in' : 'Create account'}
+                </h1>
 
                 {errorMsg && (
                   <div
@@ -574,7 +558,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                   <button
                     type="submit"
                     disabled={busy}
-                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[#204E72] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0E324D] disabled:opacity-60"
+                    className="inline-flex min-h-[2.875rem] w-full items-center justify-center gap-[0.5em] rounded-lg bg-[#204E72] px-[1.25em] py-[0.625em] text-sm font-semibold text-white transition hover:bg-[#0E324D] disabled:opacity-60"
                   >
                     <span>
                       {busy
@@ -585,7 +569,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                           ? 'Sign In'
                           : 'Create Account & Continue'}
                     </span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    <ArrowRight className="h-[1em] w-[1em]" aria-hidden="true" />
                   </button>
                 </form>
 
@@ -599,7 +583,7 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                   type="button"
                   onClick={() => void handleGoogleAuth()}
                   disabled={busy}
-                  className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-lg border border-neutral-300 bg-white px-4 py-2.5 text-sm font-medium text-neutral-800 transition hover:bg-neutral-50 disabled:opacity-60 dark:border-neutral-700 dark:bg-[#111111] dark:text-neutral-100 dark:hover:bg-neutral-800"
+                  className="inline-flex min-h-[2.75rem] w-full items-center justify-center gap-[0.5em] rounded-lg border border-neutral-300 bg-white px-[1em] py-[0.625em] text-sm font-medium text-neutral-800 transition hover:bg-neutral-50 disabled:opacity-60 dark:border-neutral-700 dark:bg-[#111111] dark:text-neutral-100 dark:hover:bg-neutral-800"
                 >
                   <span>Continue with Google</span>
                 </button>
@@ -608,9 +592,9 @@ export const AuthGate: React.FC<AuthGateProps> = ({
                   <button
                     type="button"
                     onClick={onStartGuestTour}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#204E72] hover:underline dark:text-[#B3CCE0]"
+                    className="inline-flex items-center gap-[0.45em] text-xs font-semibold text-[#204E72] hover:underline dark:text-[#B3CCE0]"
                   >
-                    <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+                    <Compass className="h-[1em] w-[1em]" aria-hidden="true" />
                     <span>Explore full app in Guest Tour</span>
                   </button>
                 </div>

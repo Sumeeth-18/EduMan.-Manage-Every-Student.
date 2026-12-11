@@ -292,33 +292,24 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-4 dark:border-neutral-800">
-        <div>
-          <h1 className="font-serif text-2xl text-[#0E324D] dark:text-white">
-            {mode === 'parents'
-              ? 'Guardian Links'
-              : isStaff
-                ? 'Students & Admissions'
-                : 'Linked Children'}
-          </h1>
-          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-            {mode === 'parents'
-              ? 'Link verified parent accounts to students with consent and scope control.'
-              : isStaff
-                ? 'Manage enrolled students, enquiries, and profile update requests.'
-                : 'View your linked children and submit update requests for staff review.'}
-          </p>
-        </div>
+        <h1 className="eduman-page-title font-serif text-[#0E324D] dark:text-white">
+          {mode === 'parents'
+            ? 'Parent links'
+            : isStaff
+              ? 'Students'
+              : 'Linked children'}
+        </h1>
 
         {canShowPrimaryCta && (
           <button
             type="button"
             onClick={() => setShowDrawer((v) => !v)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+            className="inline-flex min-h-[2.5rem] items-center gap-[0.45em] rounded-lg bg-[#204E72] px-[1em] py-[0.5em] text-xs font-semibold text-white hover:bg-[#0E324D]"
           >
             {showDrawer ? (
-              <X className="h-4 w-4" aria-hidden="true" />
+              <X className="h-[1em] w-[1em]" aria-hidden="true" />
             ) : (
-              <Plus className="h-4 w-4" aria-hidden="true" />
+              <Plus className="h-[1em] w-[1em]" aria-hidden="true" />
             )}
             {primaryCtaLabel}
           </button>
@@ -341,7 +332,7 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
       {mode === 'students' && (
         <div className="space-y-5">
           {isStaff && (
-            <div className="inline-flex rounded-lg border border-neutral-200 bg-white p-1 dark:border-neutral-800 dark:bg-[#171717]">
+            <div className="inline-flex flex-wrap rounded-lg border border-neutral-200 bg-white p-1 dark:border-neutral-800 dark:bg-[#171717]">
               {(
                 [
                   { id: 'roster', label: `Roster (${data.students.length})` },
@@ -370,9 +361,9 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
 
           {/* Toggleable Creation / Request Panels */}
           {showDrawer && isStaff && canWriteStudents && studentTab === 'roster' && (
-            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
-                Enroll New Student
+            <section className="rounded-xl border border-[#204E72]/30 bg-white p-[var(--space-card)] dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold text-[#0E324D] dark:text-white">
+                Add student
               </h2>
               <form onSubmit={(e) => void handleCreateStudent(e)} className="mt-4 grid gap-3 sm:grid-cols-2">
                 <div>
@@ -467,9 +458,9 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
                   <button
                     type="submit"
                     disabled={busy}
-                    className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0E324D] disabled:opacity-50"
+                    className="min-h-[2.5rem] rounded-lg bg-[#204E72] px-[1.25em] py-[0.5em] text-xs font-semibold text-white hover:bg-[#0E324D] disabled:opacity-50"
                   >
-                    {busy ? 'Saving...' : 'Save Student Profile'}
+                    {busy ? 'Saving...' : 'Save Student'}
                   </button>
                 </div>
               </form>
@@ -477,9 +468,9 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
           )}
 
           {showDrawer && isStaff && canWriteStudents && studentTab === 'enquiries' && (
-            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
-                Log Admissions Enquiry
+            <section className="rounded-xl border border-[#204E72]/30 bg-white p-[var(--space-card)] dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold text-[#0E324D] dark:text-white">
+                Log enquiry
               </h2>
               <form onSubmit={(e) => void handleCreateEnquiry(e)} className="mt-4 grid gap-3 sm:grid-cols-2">
                 <input
@@ -525,7 +516,7 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
                   <button
                     type="submit"
                     disabled={busy}
-                    className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+                    className="min-h-[2.5rem] rounded-lg bg-[#204E72] px-[1.25em] py-[0.5em] text-xs font-semibold text-white hover:bg-[#0E324D]"
                   >
                     {busy ? 'Saving...' : 'Save Enquiry'}
                   </button>
@@ -535,9 +526,9 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
           )}
 
           {showDrawer && !isStaff && data.students.length > 0 && (
-            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
-                Request Profile Update
+            <section className="rounded-xl border border-[#204E72]/30 bg-white p-[var(--space-card)] dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold text-[#0E324D] dark:text-white">
+                Request update
               </h2>
               <form onSubmit={(e) => void handleSubmitCorrection(e)} className="mt-4 grid gap-3 sm:grid-cols-4">
                 <select
@@ -580,9 +571,9 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
                   <button
                     type="submit"
                     disabled={busy}
-                    className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+                    className="min-h-[2.5rem] rounded-lg bg-[#204E72] px-[1.25em] py-[0.5em] text-xs font-semibold text-white hover:bg-[#0E324D]"
                   >
-                    Submit Correction Request
+                    Submit Request
                   </button>
                 </div>
               </form>
@@ -591,10 +582,10 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
 
           {/* Roster Tab (or Parent view) */}
           {(!isStaff || studentTab === 'roster') && (
-            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+            <section className="rounded-xl border border-neutral-200 bg-white p-[var(--space-card)] dark:border-neutral-800 dark:bg-[#171717]">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-3 dark:border-neutral-800">
-                <h2 className="text-sm font-semibold">
-                  {isStaff ? `Student Roster (${filteredStudents.length})` : `Linked Children (${filteredStudents.length})`}
+                <h2 className="eduman-section-title font-semibold">
+                  {isStaff ? `Roster (${filteredStudents.length})` : `Children (${filteredStudents.length})`}
                 </h2>
                 <input
                   type="search"
@@ -602,7 +593,7 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
                   onChange={(e) => setSearchFilter(e.target.value)}
                   placeholder="Filter by name, code, or batch"
                   aria-label="Filter students"
-                  className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111] sm:w-56"
+                  className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111] sm:w-[14rem]"
                 />
               </div>
 
@@ -653,9 +644,9 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
 
           {/* Enquiries Tab */}
           {isStaff && studentTab === 'enquiries' && (
-            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold">
-                Admissions Enquiries ({data.enquiries.length})
+            <section className="rounded-xl border border-neutral-200 bg-white p-[var(--space-card)] dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold">
+                Enquiries ({data.enquiries.length})
               </h2>
               {data.enquiries.length === 0 ? (
                 <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
@@ -701,9 +692,9 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
 
           {/* Corrections Tab (Staff) or Submitted Corrections (Parent) */}
           {((isStaff && studentTab === 'corrections') || (!isStaff && data.profileCorrections.length > 0)) && (
-            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold">
-                Profile Correction Requests ({data.profileCorrections.length})
+            <section className="rounded-xl border border-neutral-200 bg-white p-[var(--space-card)] dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold">
+                Profile corrections ({data.profileCorrections.length})
               </h2>
               {data.profileCorrections.length === 0 ? (
                 <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
@@ -765,9 +756,9 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
       {mode === 'parents' && (
         <div className="space-y-5">
           {showDrawer && isStaff && canManageParentLinks && (
-            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
-                Verify & Link Parent to Student
+            <section className="rounded-xl border border-[#204E72]/30 bg-white p-[var(--space-card)] dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold text-[#0E324D] dark:text-white">
+                Link parent
               </h2>
               <form onSubmit={(e) => void handleCreateParentLink(e)} className="mt-4 space-y-3.5">
                 <div className="grid gap-3 sm:grid-cols-3">
@@ -881,17 +872,17 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0E324D] disabled:opacity-50"
+                  className="min-h-[2.5rem] rounded-lg bg-[#204E72] px-[1.25em] py-[0.5em] text-xs font-semibold text-white hover:bg-[#0E324D] disabled:opacity-50"
                 >
-                  {busy ? 'Linking...' : 'Verify & Link Guardian'}
+                  {busy ? 'Linking...' : 'Link Parent'}
                 </button>
               </form>
             </section>
           )}
 
-          <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-            <h2 className="text-sm font-semibold">
-              Verified & Historical Guardian Links ({data.parentLinks.length})
+          <section className="rounded-xl border border-neutral-200 bg-white p-[var(--space-card)] dark:border-neutral-800 dark:bg-[#171717]">
+            <h2 className="eduman-section-title font-semibold">
+              Links ({data.parentLinks.length})
             </h2>
             {data.parentLinks.length === 0 ? (
               <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
@@ -940,8 +931,8 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
           aria-modal="true"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
         >
-          <div className="w-full max-w-md rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-[#181818]">
-            <h2 className="text-base font-semibold">Revoke Parent–Student Access</h2>
+          <div className="max-h-[85dvh] w-full max-w-[28rem] overflow-y-auto rounded-xl border border-neutral-200 bg-white p-[var(--space-card)] dark:border-neutral-800 dark:bg-[#181818]">
+            <h2 className="eduman-section-title font-semibold">Revoke access</h2>
             <p className="mt-1.5 text-xs text-neutral-600 dark:text-neutral-300">
               Immediately revokes {revokingLink.parentName}&apos;s access to {revokingLink.studentName}&apos;s records.
             </p>

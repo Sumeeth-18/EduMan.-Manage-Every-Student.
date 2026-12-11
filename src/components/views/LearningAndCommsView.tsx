@@ -312,47 +312,38 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
           : data.students.length > 0 && commsTab === 'queries';
 
   const primaryCtaLabel = showDrawer
-    ? 'Close Form'
+    ? 'Close'
     : mode === 'timetable'
       ? ttTab === 'schedule'
-        ? 'Add Slot'
-        : 'Add Event'
+        ? 'Add slot'
+        : 'Add event'
       : mode === 'homework'
-        ? 'Post Material'
+        ? 'Post material'
         : isStaff
-          ? 'Compose Notice'
-          : 'Ask Staff';
+          ? 'New notice'
+          : 'Ask staff';
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-4 dark:border-neutral-800">
-        <div>
-          <h1 className="font-serif text-2xl text-[#0E324D] dark:text-white">
-            {mode === 'timetable'
-              ? 'Timetable & Calendar'
-              : mode === 'homework'
-                ? 'Homework & Materials'
-                : 'Communication'}
-          </h1>
-          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-            {mode === 'timetable'
-              ? 'Weekly batch schedules and upcoming academic dates.'
-              : mode === 'homework'
-                ? 'Share batch assignments and validated study resource links.'
-                : 'Publish reviewed circulars and resolve parent queries.'}
-          </p>
-        </div>
+    <div className="space-y-[1.5rem]">
+      <div className="flex flex-wrap items-center justify-between gap-[0.75rem] border-b border-neutral-200 pb-[0.875rem] dark:border-neutral-800">
+        <h1 className="eduman-page-title font-serif text-[#0E324D] dark:text-white">
+          {mode === 'timetable'
+            ? 'Timetable & calendar'
+            : mode === 'homework'
+              ? 'Homework'
+              : 'Notices & queries'}
+        </h1>
 
         {canShowPrimaryCta && (
           <button
             type="button"
             onClick={() => setShowDrawer((v) => !v)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+            className="inline-flex min-h-[2.5rem] items-center gap-[0.375rem] rounded-lg bg-[#204E72] px-[1rem] py-[0.5rem] text-xs font-semibold text-white hover:bg-[#0E324D]"
           >
             {showDrawer ? (
-              <X className="h-4 w-4" aria-hidden="true" />
+              <X className="h-[1rem] w-[1rem]" aria-hidden="true" />
             ) : (
-              <Plus className="h-4 w-4" aria-hidden="true" />
+              <Plus className="h-[1rem] w-[1rem]" aria-hidden="true" />
             )}
             {primaryCtaLabel}
           </button>
@@ -374,20 +365,20 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
 
       {mode === 'timetable' && (
         <div className="space-y-5">
-          <div className="inline-flex rounded-lg border border-neutral-200 bg-white p-1 dark:border-neutral-800 dark:bg-[#171717]">
+          <div className="inline-flex flex-wrap gap-[0.25rem] rounded-lg border border-neutral-200 bg-white p-[0.25rem] dark:border-neutral-800 dark:bg-[#171717]">
             <button
               type="button"
               onClick={() => {
                 setTtTab('schedule');
                 setShowDrawer(false);
               }}
-              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-md px-[0.875rem] py-[0.375rem] text-xs font-semibold transition ${
                 ttTab === 'schedule'
                   ? 'bg-[#204E72] text-white'
                   : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
               }`}
             >
-              Weekly Schedule ({data.timetableSlots.length})
+              Schedule ({data.timetableSlots.length})
             </button>
             <button
               type="button"
@@ -395,20 +386,20 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
                 setTtTab('calendar');
                 setShowDrawer(false);
               }}
-              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-md px-[0.875rem] py-[0.375rem] text-xs font-semibold transition ${
                 ttTab === 'calendar'
                   ? 'bg-[#204E72] text-white'
                   : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
               }`}
             >
-              Academic Calendar ({data.calendarEvents.length})
+              Calendar ({data.calendarEvents.length})
             </button>
           </div>
 
           {showDrawer && isStaff && canManageTimetable && ttTab === 'schedule' && (
-            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold">Add Timetable Slot</h2>
-              <form onSubmit={(e) => void handleAddSlot(e)} className="mt-3 grid gap-3 sm:grid-cols-3">
+            <section className="eduman-card-pad rounded-xl border border-[#204E72]/30 bg-white dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold">Add slot</h2>
+              <form onSubmit={(e) => void handleAddSlot(e)} className="eduman-form-grid mt-[0.75rem]">
                 <select
                   required
                   value={ttBatchId}
@@ -470,18 +461,18 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="min-h-[38px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white"
+                  className="min-h-[2.375rem] rounded-lg bg-[#204E72] px-[1rem] py-[0.5rem] text-xs font-semibold text-white"
                 >
-                  Save Slot
+                  Save slot
                 </button>
               </form>
             </section>
           )}
 
           {showDrawer && isStaff && canManageTimetable && ttTab === 'calendar' && (
-            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold">Add Calendar Event / Holiday</h2>
-              <form onSubmit={(e) => void handleAddEvent(e)} className="mt-3 grid gap-3 sm:grid-cols-3">
+            <section className="eduman-card-pad rounded-xl border border-[#204E72]/30 bg-white dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold">Add event</h2>
+              <form onSubmit={(e) => void handleAddEvent(e)} className="eduman-form-grid mt-[0.75rem]">
                 <input
                   type="text"
                   required
@@ -518,17 +509,17 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="min-h-[38px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white"
+                  className="min-h-[2.375rem] rounded-lg bg-[#204E72] px-[1rem] py-[0.5rem] text-xs font-semibold text-white"
                 >
-                  Save Event
+                  Save event
                 </button>
               </form>
             </section>
           )}
 
           {ttTab === 'schedule' && (
-            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold">Weekly Schedule ({data.timetableSlots.length})</h2>
+            <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold">Weekly schedule ({data.timetableSlots.length})</h2>
               {data.timetableSlots.length === 0 ? (
                 <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
                   No timetable slots configured yet.
@@ -564,9 +555,9 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
           )}
 
           {ttTab === 'calendar' && (
-            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold">
-                Academic Calendar & Holidays ({data.calendarEvents.length})
+            <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold">
+                Calendar ({data.calendarEvents.length})
               </h2>
               {data.calendarEvents.length === 0 ? (
                 <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
@@ -607,9 +598,9 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
       {mode === 'homework' && (
         <div className="space-y-5">
           {showDrawer && isStaff && canManageHomework && (
-            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold">Post Homework / Study Material</h2>
-              <form onSubmit={(e) => void handleCreateHomework(e)} className="mt-4 grid gap-3 sm:grid-cols-2">
+            <section className="eduman-card-pad rounded-xl border border-[#204E72]/30 bg-white dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold">Post material</h2>
+              <form onSubmit={(e) => void handleCreateHomework(e)} className="eduman-form-grid mt-[1rem]">
                 <select
                   value={hwType}
                   onChange={(e) => setHwType(e.target.value as 'homework' | 'study_material')}
@@ -664,31 +655,31 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
                   placeholder="Assignment instructions or reading notes *"
                   value={hwDesc}
                   onChange={(e) => setHwDesc(e.target.value)}
-                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111] sm:col-span-2"
+                  className="col-span-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
                 />
                 <input
                   type="url"
                   placeholder="Optional https:// study resource URL"
                   value={hwUrl}
                   onChange={(e) => setHwUrl(e.target.value)}
-                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111] sm:col-span-2"
+                  className="col-span-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
                 />
-                <div className="sm:col-span-2">
+                <div className="col-span-full">
                   <button
                     type="submit"
                     disabled={busy}
-                    className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white"
+                    className="min-h-[2.5rem] rounded-lg bg-[#204E72] px-[1.25rem] py-[0.5rem] text-xs font-semibold text-white"
                   >
-                    Post to Batch
+                    Post to batch
                   </button>
                 </div>
               </form>
             </section>
           )}
 
-          <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-            <h2 className="text-sm font-semibold">
-              Posted Homework & Study Resources ({data.homework.length})
+          <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
+            <h2 className="eduman-section-title font-semibold">
+              Study materials ({data.homework.length})
             </h2>
             {data.homework.length === 0 ? (
               <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
@@ -742,20 +733,20 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
 
       {mode === 'communication' && (
         <div className="space-y-5">
-          <div className="inline-flex rounded-lg border border-neutral-200 bg-white p-1 dark:border-neutral-800 dark:bg-[#171717]">
+          <div className="inline-flex flex-wrap gap-[0.25rem] rounded-lg border border-neutral-200 bg-white p-[0.25rem] dark:border-neutral-800 dark:bg-[#171717]">
             <button
               type="button"
               onClick={() => {
                 setCommsTab('announcements');
                 setShowDrawer(false);
               }}
-              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-md px-[0.875rem] py-[0.375rem] text-xs font-semibold transition ${
                 commsTab === 'announcements'
                   ? 'bg-[#204E72] text-white'
                   : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
               }`}
             >
-              Announcements ({data.announcements.length})
+              Notices ({data.announcements.length})
             </button>
             <button
               type="button"
@@ -763,20 +754,20 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
                 setCommsTab('queries');
                 setShowDrawer(false);
               }}
-              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+              className={`rounded-md px-[0.875rem] py-[0.375rem] text-xs font-semibold transition ${
                 commsTab === 'queries'
                   ? 'bg-[#204E72] text-white'
                   : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
               }`}
             >
-              Parent Queries ({data.parentQueries.length})
+              Queries ({data.parentQueries.length})
             </button>
           </div>
 
           {showDrawer && isStaff && canAnnounce && commsTab === 'announcements' && (
-            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
-                Compose Notice / Circular
+            <section className="eduman-card-pad rounded-xl border border-[#204E72]/30 bg-white dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold text-[#0E324D] dark:text-white">
+                Compose notice
               </h2>
 
               {canUseAiDraft && (
@@ -851,18 +842,18 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
                     type="button"
                     disabled={busy || !annTitle.trim() || !annBody.trim()}
                     onClick={() => void handleSaveAnnouncement(false)}
-                    className="min-h-[40px] rounded-lg border border-neutral-300 px-4 py-2 text-xs font-semibold dark:border-neutral-700"
+                    className="min-h-[2.5rem] rounded-lg border border-neutral-300 px-[1rem] py-[0.5rem] text-xs font-semibold dark:border-neutral-700"
                   >
-                    Save as Draft
+                    Save draft
                   </button>
                   {canApproveSend && (
                     <button
                       type="button"
                       disabled={busy || !annTitle.trim() || !annBody.trim() || !annHumanApproved}
                       onClick={() => void handleSaveAnnouncement(true)}
-                      className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                      className="min-h-[2.5rem] rounded-lg bg-[#204E72] px-[1.25rem] py-[0.5rem] text-xs font-semibold text-white disabled:opacity-50"
                     >
-                      Approve & Publish
+                      Approve & publish
                     </button>
                   )}
                 </div>
@@ -871,8 +862,8 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
           )}
 
           {showDrawer && !isStaff && data.students.length > 0 && commsTab === 'queries' && (
-            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold">Send Query or Feedback</h2>
+            <section className="eduman-card-pad rounded-xl border border-[#204E72]/30 bg-white dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold">Send query</h2>
               <form onSubmit={(e) => void handleSubmitParentQuery(e)} className="mt-3 space-y-3">
                 <div className="grid gap-2 sm:grid-cols-2">
                   <select
@@ -917,22 +908,22 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white"
+                  className="min-h-[2.5rem] rounded-lg bg-[#204E72] px-[1.25rem] py-[0.5rem] text-xs font-semibold text-white"
                 >
-                  Send Message
+                  Send message
                 </button>
               </form>
             </section>
           )}
 
           {commsTab === 'announcements' && (
-            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+            <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="text-sm font-semibold">
-                  Announcements & Circulars ({data.announcements.length})
+                <h2 className="eduman-section-title font-semibold">
+                  Notices ({data.announcements.length})
                 </h2>
                 {isStaff && (
-                  <span className="font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
+                  <span className="font-mono text-xs text-neutral-500 dark:text-neutral-400">
                     Email quota: {data.institute.emailMonthlyUsed ?? 0} /{' '}
                     {data.institute.emailMonthlyLimit ?? 500}
                   </span>
@@ -981,9 +972,9 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
           )}
 
           {commsTab === 'queries' && (
-            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold">
-                Parent–Teacher Queries ({data.parentQueries.length})
+            <section className="eduman-card-pad rounded-xl border border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold">
+                Parent queries ({data.parentQueries.length})
               </h2>
               {data.parentQueries.length === 0 ? (
                 <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">

@@ -100,24 +100,24 @@ export const AppShell: React.FC<AppShellProps> = ({
 
   const navItems: NavItem[] = [
     { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-    { id: 'students', label: isStaff ? 'Students & Enquiries' : 'Linked Children', icon: GraduationCap },
-    { id: 'parents', label: 'Parent Links & Consent', icon: UserCheck },
+    { id: 'students', label: isStaff ? 'Students' : 'Linked Children', icon: GraduationCap },
+    { id: 'parents', label: 'Parent Links', icon: UserCheck },
     { id: 'academics', label: 'Courses & Batches', icon: BookOpen },
     { id: 'attendance', label: 'Attendance', icon: CheckSquare },
     { id: 'fees', label: 'Fees & Receipts', icon: IndianRupee },
     { id: 'exams', label: 'Exams & Results', icon: Award },
-    { id: 'timetable', label: 'Timetable & Calendar', icon: CalendarDays },
-    { id: 'homework', label: 'Homework & Materials', icon: FileSearch },
-    { id: 'communication', label: 'Communication', icon: Megaphone },
+    { id: 'timetable', label: 'Timetable', icon: CalendarDays },
+    { id: 'homework', label: 'Homework', icon: FileSearch },
+    { id: 'communication', label: 'Notices & Queries', icon: Megaphone },
     ...(isStaff
       ? [
           { id: 'staff' as const, label: 'Staff & Leaves', icon: Users },
-          { id: 'reports' as const, label: 'Reports & Export', icon: BarChart3 },
-          { id: 'search' as const, label: 'Global Search', icon: Search },
+          { id: 'reports' as const, label: 'Reports', icon: BarChart3 },
+          { id: 'search' as const, label: 'Search', icon: Search },
           { id: 'institute' as const, label: 'Institute & Roles', icon: Building2 },
         ]
       : []),
-    ...(canViewAudit ? [{ id: 'audit' as const, label: 'Audit Trail', icon: History }] : []),
+    ...(canViewAudit ? [{ id: 'audit' as const, label: 'Audit Log', icon: History }] : []),
     { id: 'privacy', label: 'Privacy & Account', icon: Lock },
     ...(isSuperAdmin ? [{ id: 'superadmin' as const, label: 'Super Admin', icon: Shield }] : []),
   ];
@@ -134,17 +134,12 @@ export const AppShell: React.FC<AppShellProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-neutral-900 dark:bg-[#111111] dark:text-neutral-100">
+    <div className="min-h-dvh bg-[#F8FAFC] text-neutral-900 dark:bg-[#111111] dark:text-neutral-100">
       {/* Desktop Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#151515] lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-[16rem] flex-col border-r border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#151515] lg:flex">
         <div className="flex items-center gap-3 border-b border-neutral-200 px-4 py-4 dark:border-neutral-800">
           <EduManLogo size="sm" />
-          <div className="min-w-0">
-            <p className="font-serif text-lg leading-none text-[#0E324D] dark:text-white">EduMan.</p>
-            <p className="mt-1 truncate text-xs text-neutral-500 dark:text-neutral-400">
-              Manage Every Student
-            </p>
-          </div>
+          <p className="font-serif text-lg leading-none text-[#0E324D] dark:text-white">EduMan.</p>
         </div>
 
         <div className="border-b border-neutral-200 p-3 dark:border-neutral-800">
@@ -216,18 +211,18 @@ export const AppShell: React.FC<AppShellProps> = ({
               <button
                 type="button"
                 onClick={() => onExitGuestPreview?.('signup')}
-                className="inline-flex flex-1 min-h-[38px] items-center justify-center gap-1.5 rounded-lg bg-[#204E72] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0E324D]"
+                className="inline-flex flex-1 min-h-[2.375rem] items-center justify-center gap-[0.4em] rounded-lg bg-[#204E72] px-[0.65em] py-[0.4em] text-xs font-semibold text-white hover:bg-[#0E324D]"
               >
-                <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                <PlusCircle className="h-[1em] w-[1em] shrink-0" aria-hidden="true" />
                 Create Real
               </button>
             ) : (
               <button
                 type="button"
                 onClick={onManageWorkspaces}
-                className="inline-flex flex-1 min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
+                className="inline-flex flex-1 min-h-[2.375rem] items-center justify-center gap-[0.4em] rounded-lg border border-neutral-200 px-[0.65em] py-[0.4em] text-xs font-medium text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
               >
-                <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                <PlusCircle className="h-[1em] w-[1em] shrink-0" aria-hidden="true" />
                 Workspaces
               </button>
             )}
@@ -235,60 +230,60 @@ export const AppShell: React.FC<AppShellProps> = ({
               type="button"
               onClick={() => (isGuestPreview ? onExitGuestPreview?.('home') : void signOut(auth))}
               aria-label={isGuestPreview ? 'Exit Guest Tour' : 'Sign out'}
-              className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-lg border border-neutral-200 text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
+              className="inline-flex h-[2.375rem] w-[2.375rem] shrink-0 items-center justify-center rounded-lg border border-neutral-200 text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
             >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <LogOut className="h-[1rem] w-[1rem]" aria-hidden="true" />
             </button>
           </div>
         </div>
       </aside>
 
       {/* Main Column */}
-      <div className="flex min-h-screen flex-col lg:pl-64">
+      <div className="flex min-h-dvh flex-col lg:pl-[16rem]">
         {isGuestPreview && (
-          <div className="border-b border-[#3F6038]/30 bg-[#B0C9AB]/25 px-4 py-2 text-xs text-[#0E324D] dark:border-[#B0C9AB]/20 dark:bg-[#3F6038]/25 dark:text-neutral-100 lg:px-8">
+          <div className="border-b border-[#3F6038]/30 bg-[#B0C9AB]/25 px-[var(--space-page-x)] py-2 text-xs text-[#0E324D] dark:border-[#B0C9AB]/20 dark:bg-[#3F6038]/25 dark:text-neutral-100">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-3">
-                <span className="font-semibold">Guest Tour · Sample Data</span>
+                <span className="font-semibold">Guest Tour</span>
                 {onSwitchGuestPerspective && (
                   <div className="inline-flex rounded-lg border border-neutral-300 bg-white p-0.5 dark:border-neutral-700 dark:bg-[#151515]">
                     <button
                       type="button"
                       onClick={() => onSwitchGuestPerspective('staff')}
-                      className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+                      className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                         guestPerspective === 'staff'
                           ? 'bg-[#204E72] text-white'
                           : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
                       }`}
                     >
-                      Staff View
+                      Staff
                     </button>
                     <button
                       type="button"
                       onClick={() => onSwitchGuestPerspective('parent')}
-                      className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+                      className={`rounded-md px-2.5 py-1 text-xs font-semibold transition ${
                         guestPerspective === 'parent'
                           ? 'bg-[#204E72] text-white'
                           : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
                       }`}
                     >
-                      Parent View
+                      Parent
                     </button>
                   </div>
                 )}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => onExitGuestPreview?.('home')}
-                  className="rounded-lg border border-neutral-300 bg-white px-3 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-[#151515] dark:text-neutral-200 dark:hover:bg-neutral-800"
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-1 text-xs font-medium text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-[#151515] dark:text-neutral-200 dark:hover:bg-neutral-800"
                 >
-                  Exit Tour
+                  Exit
                 </button>
                 <button
                   type="button"
                   onClick={() => onExitGuestPreview?.('signup')}
-                  className="rounded-lg bg-[#204E72] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#0E324D]"
+                  className="rounded-lg bg-[#204E72] px-3 py-1 text-xs font-semibold text-white hover:bg-[#0E324D]"
                 >
                   Create Workspace
                 </button>
@@ -297,15 +292,15 @@ export const AppShell: React.FC<AppShellProps> = ({
           </div>
         )}
         {/* Top Bar */}
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-neutral-200 bg-white/95 px-4 py-3 backdrop-blur dark:border-neutral-800 dark:bg-[#151515]/95 lg:px-8">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 bg-white/95 px-[var(--space-page-x)] py-3 backdrop-blur dark:border-neutral-800 dark:bg-[#151515]/95">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
-              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-neutral-200 text-neutral-700 dark:border-neutral-800 dark:text-neutral-200 lg:hidden"
+              className="inline-flex h-[2.5rem] w-[2.5rem] shrink-0 items-center justify-center rounded-lg border border-neutral-200 text-neutral-700 dark:border-neutral-800 dark:text-neutral-200 lg:hidden"
             >
-              <Menu className="h-5 w-5" aria-hidden="true" />
+              <Menu className="h-[1.25rem] w-[1.25rem]" aria-hidden="true" />
             </button>
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-[#0E324D] dark:text-white">
@@ -318,31 +313,31 @@ export const AppShell: React.FC<AppShellProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex shrink-0 items-center gap-2">
             <PWAInstallButton compact />
             <button
               type="button"
               onClick={onRefresh}
               disabled={refreshing}
               aria-label="Refresh workspace data"
-              className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50 dark:border-neutral-800 dark:bg-[#191919] dark:text-neutral-200 dark:hover:bg-neutral-800"
+              className="inline-flex min-h-[2.5rem] items-center gap-[0.4em] rounded-lg border border-neutral-200 bg-white px-[0.75em] py-[0.5em] text-xs font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50 dark:border-neutral-800 dark:bg-[#191919] dark:text-neutral-200 dark:hover:bg-neutral-800"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
+              <RefreshCw className={`h-[1em] w-[1em] ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span className="hidden sm:inline">Refresh</span>
             </button>
             <button
               type="button"
               onClick={onToggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-[#191919] dark:text-neutral-200 dark:hover:bg-neutral-800"
+              className="inline-flex h-[2.5rem] w-[2.5rem] items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-[#191919] dark:text-neutral-200 dark:hover:bg-neutral-800"
             >
-              {theme === 'dark' ? <Sun className="h-4 w-4" aria-hidden="true" /> : <Moon className="h-4 w-4" aria-hidden="true" />}
+              {theme === 'dark' ? <Sun className="h-[1rem] w-[1rem]" aria-hidden="true" /> : <Moon className="h-[1rem] w-[1rem]" aria-hidden="true" />}
             </button>
           </div>
         </header>
 
         {/* Main Content Area */}
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-20 lg:px-8 lg:py-8 lg:pb-10">
+        <main className="eduman-container mx-auto w-full max-w-[72rem] flex-1 px-[var(--space-page-x)] py-[var(--space-page-y)] pb-24 lg:pb-10">
           {children}
         </main>
 
@@ -400,14 +395,14 @@ export const AppShell: React.FC<AppShellProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => handleNavClick(item.id)}
-                className={`flex min-h-[44px] min-w-[56px] flex-col items-center justify-center rounded-lg px-2 text-[11px] font-medium ${
+                className={`flex min-h-[2.75rem] min-w-[3.25rem] flex-col items-center justify-center rounded-lg px-1.5 text-[0.75rem] font-medium ${
                   active
                     ? 'text-[#204E72] dark:text-[#B3CCE0]'
                     : 'text-neutral-500 dark:text-neutral-400'
                 }`}
               >
-                <Icon className="h-4 w-4" aria-hidden="true" />
-                <span className="mt-0.5">{item.label}</span>
+                <Icon className="h-[1rem] w-[1rem]" aria-hidden="true" />
+                <span className="mt-0.5 truncate max-w-full">{item.label}</span>
               </button>
             );
           })}
@@ -422,7 +417,7 @@ export const AppShell: React.FC<AppShellProps> = ({
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
-          <div className="relative z-50 flex w-72 max-w-[85vw] flex-col bg-white p-4 dark:bg-[#151515]">
+          <div className="relative z-50 flex w-[18rem] max-w-[85dvw] flex-col bg-white p-4 dark:bg-[#151515]">
             <div className="flex items-center justify-between border-b border-neutral-200 pb-3 dark:border-neutral-800">
               <div className="flex items-center gap-2.5">
                 <EduManLogo size="sm" />
@@ -432,13 +427,13 @@ export const AppShell: React.FC<AppShellProps> = ({
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Close navigation menu"
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"
+                className="inline-flex h-[2.25rem] w-[2.25rem] items-center justify-center rounded-lg text-neutral-500 hover:bg-neutral-100 dark:hover:bg-neutral-800"
               >
-                <X className="h-5 w-5" aria-hidden="true" />
+                <X className="h-[1.25rem] w-[1.25rem]" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="mt-3 space-y-0.5 overflow-y-auto flex-1">
+            <div className="mt-3 flex-1 space-y-0.5 overflow-y-auto">
               {navItems.map((item) => {
                 const Icon = item.icon;
                 const active = activeSection === item.id;
@@ -447,13 +442,13 @@ export const AppShell: React.FC<AppShellProps> = ({
                     key={item.id}
                     type="button"
                     onClick={() => handleNavClick(item.id)}
-                    className={`flex w-full min-h-[44px] items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium ${
+                    className={`flex min-h-[2.75rem] w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-sm font-medium ${
                       active
                         ? 'bg-[#204E72] text-white'
                         : 'text-neutral-700 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800'
                     }`}
                   >
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <Icon className="h-[1rem] w-[1rem] shrink-0" aria-hidden="true" />
                     <span className="truncate">{item.label}</span>
                   </button>
                 );
@@ -468,7 +463,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     setMobileMenuOpen(false);
                     onManageWorkspaces();
                   }}
-                  className="mb-2 flex w-full min-h-[40px] items-center justify-center gap-2 rounded-lg border border-neutral-200 px-3 text-xs font-medium dark:border-neutral-700"
+                  className="mb-2 flex min-h-[2.5rem] w-full items-center justify-center gap-2 rounded-lg border border-neutral-200 px-3 text-xs font-medium dark:border-neutral-700"
                 >
                   Switch or Create Workspace
                 </button>
@@ -483,7 +478,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     void signOut(auth);
                   }
                 }}
-                className="flex w-full min-h-[40px] items-center justify-center gap-2 rounded-lg border border-red-200 px-3 text-xs font-medium text-red-700 dark:border-red-900/50 dark:text-red-300"
+                className="flex min-h-[2.5rem] w-full items-center justify-center gap-2 rounded-lg border border-red-200 px-3 text-xs font-medium text-red-700 dark:border-red-900/50 dark:text-red-300"
               >
                 {isGuestPreview ? 'Exit Guest Tour' : 'Sign Out'}
               </button>

@@ -99,29 +99,29 @@ export const WorkspaceOnboarding: React.FC<WorkspaceOnboardingProps> = ({
   };
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-neutral-900 dark:bg-[#111111] dark:text-neutral-100">
+    <div className="flex min-h-dvh flex-col bg-[#F8FAFC] text-neutral-900 dark:bg-[#111111] dark:text-neutral-100">
       <header className="border-b border-neutral-200 bg-white dark:border-neutral-800 dark:bg-[#151515]">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-6 py-4">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex max-w-[64rem] flex-wrap items-center justify-between gap-4 px-[var(--space-page-x)] py-[clamp(0.75rem,1.5dvh,1rem)]">
+          <div className="flex min-w-0 items-center gap-3">
             <EduManLogo size="sm" />
-            <div>
+            <div className="min-w-0">
               <p className="font-serif text-lg leading-none text-[#0E324D] dark:text-white">
                 EduMan.
               </p>
-              <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+              <p className="mt-1 truncate text-xs text-neutral-500 dark:text-neutral-400">
                 {user.email}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             {isSuperAdmin && memberships.length > 0 && (
               <button
                 type="button"
                 onClick={onOpenSuperAdmin}
-                className="inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3F6038]/40 bg-[#B0C9AB]/20 px-3 py-2 text-xs font-medium text-[#3F6038] hover:bg-[#B0C9AB]/35 dark:text-[#B0C9AB]"
+                className="inline-flex min-h-[2.5rem] items-center gap-[0.45em] rounded-lg border border-[#3F6038]/40 bg-[#B0C9AB]/20 px-[0.75em] py-[0.5em] text-xs font-medium text-[#3F6038] hover:bg-[#B0C9AB]/35 dark:text-[#B0C9AB]"
               >
-                <Shield className="h-4 w-4" aria-hidden="true" />
+                <Shield className="h-[1em] w-[1em]" aria-hidden="true" />
                 Super Admin
               </button>
             )}
@@ -129,43 +129,43 @@ export const WorkspaceOnboarding: React.FC<WorkspaceOnboardingProps> = ({
               type="button"
               onClick={onToggleTheme}
               aria-label="Toggle theme"
-              className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-[#181818] dark:text-neutral-200"
+              className="inline-flex h-[2.5rem] w-[2.5rem] items-center justify-center rounded-lg border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-[#181818] dark:text-neutral-200"
             >
               {theme === 'dark' ? (
-                <Sun className="h-4 w-4" aria-hidden="true" />
+                <Sun className="h-[1rem] w-[1rem]" aria-hidden="true" />
               ) : (
-                <Moon className="h-4 w-4" aria-hidden="true" />
+                <Moon className="h-[1rem] w-[1rem]" aria-hidden="true" />
               )}
             </button>
             <button
               type="button"
               onClick={() => void signOut(auth)}
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-medium text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-[#181818] dark:text-neutral-200"
+              className="inline-flex min-h-[2.5rem] items-center gap-[0.45em] rounded-lg border border-neutral-200 bg-white px-[0.75em] py-[0.5em] text-xs font-medium text-neutral-700 hover:bg-neutral-100 dark:border-neutral-800 dark:bg-[#181818] dark:text-neutral-200"
             >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <LogOut className="h-[1em] w-[1em]" aria-hidden="true" />
               Sign Out
             </button>
           </div>
         </div>
       </header>
 
-      <main className="mx-auto flex w-full max-w-3xl flex-1 flex-col justify-center px-6 py-12">
+      <main className="mx-auto flex w-full max-w-[48rem] flex-1 flex-col justify-center px-[var(--space-page-x)] py-[var(--space-page-y)]">
         {hasExisting && (
-          <div className="mb-6 flex items-center justify-between gap-4">
-            <div className="inline-flex gap-1 rounded-lg bg-neutral-200/70 p-1 dark:bg-[#191919]">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+            <div className="inline-flex flex-wrap gap-1 rounded-lg bg-neutral-200/70 p-1 dark:bg-[#191919]">
               <button
                 type="button"
                 onClick={() => {
                   setView('list');
                   setError(null);
                 }}
-                className={`min-h-[38px] rounded-md px-4 text-xs font-semibold transition ${
+                className={`min-h-[2.375rem] rounded-md px-[1em] text-xs font-semibold transition ${
                   view === 'list'
                     ? 'bg-white text-[#0E324D] shadow-sm dark:bg-[#242424] dark:text-white'
                     : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400'
                 }`}
               >
-                Your Workspaces ({memberships.length})
+                Workspaces ({memberships.length})
               </button>
               <button
                 type="button"
@@ -174,7 +174,7 @@ export const WorkspaceOnboarding: React.FC<WorkspaceOnboardingProps> = ({
                   setStep(1);
                   setError(null);
                 }}
-                className={`min-h-[38px] rounded-md px-4 text-xs font-semibold transition ${
+                className={`min-h-[2.375rem] rounded-md px-[1em] text-xs font-semibold transition ${
                   view === 'create'
                     ? 'bg-white text-[#0E324D] shadow-sm dark:bg-[#242424] dark:text-white'
                     : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-400'
@@ -206,32 +206,27 @@ export const WorkspaceOnboarding: React.FC<WorkspaceOnboardingProps> = ({
               className="space-y-6"
             >
               <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <h1 className="font-serif text-3xl text-[#0E324D] dark:text-white">
-                    Choose a workspace
-                  </h1>
-                  <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-                    Open an institute workspace or accept a pending invitation.
-                  </p>
-                </div>
+                <h1 className="eduman-page-title font-serif text-[#0E324D] dark:text-white">
+                  Your workspaces
+                </h1>
                 <button
                   type="button"
                   onClick={() => {
                     setView('create');
                     setStep(1);
                   }}
-                  className="inline-flex min-h-[42px] items-center gap-2 whitespace-nowrap rounded-lg bg-[#204E72] px-5 py-2 text-sm font-semibold text-white transition hover:bg-[#0E324D]"
+                  className="inline-flex min-h-[2.625rem] items-center gap-[0.5em] rounded-lg bg-[#204E72] px-[1.25em] py-[0.5em] text-sm font-semibold text-white transition hover:bg-[#0E324D]"
                 >
-                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  <Plus className="h-[1em] w-[1em]" aria-hidden="true" />
                   New Workspace
                 </button>
               </div>
 
               {pendingInvites.length > 0 && (
-                <div className="rounded-xl border border-[#3F6038]/40 bg-white p-5 dark:border-[#3F6038]/50 dark:bg-[#171717]">
+                <div className="rounded-xl border border-[#3F6038]/40 bg-white p-[var(--space-card)] dark:border-[#3F6038]/50 dark:bg-[#171717]">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[#3F6038] dark:text-[#B0C9AB]">
-                    <MailPlus className="h-4 w-4" aria-hidden="true" />
-                    <h2>Pending Invitations ({pendingInvites.length})</h2>
+                    <MailPlus className="h-[1rem] w-[1rem]" aria-hidden="true" />
+                    <h2>Pending invites ({pendingInvites.length})</h2>
                   </div>
                   <div className="mt-3 space-y-2.5">
                     {pendingInvites.map((inv) => (
@@ -239,7 +234,7 @@ export const WorkspaceOnboarding: React.FC<WorkspaceOnboardingProps> = ({
                         key={inv.id}
                         className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-200 p-3.5 dark:border-neutral-800"
                       >
-                        <div>
+                        <div className="min-w-0">
                           <p className="text-sm font-semibold">{inv.instituteName}</p>
                           <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
                             <span className="font-mono">{inv.orgCode}</span> · Role:{' '}
@@ -250,9 +245,9 @@ export const WorkspaceOnboarding: React.FC<WorkspaceOnboardingProps> = ({
                           type="button"
                           disabled={busy}
                           onClick={() => void handleClaim(inv)}
-                          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#3F6038] px-4 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                          className="inline-flex min-h-[2.5rem] items-center gap-[0.4em] rounded-lg bg-[#3F6038] px-[1em] py-[0.5em] text-xs font-semibold text-white hover:opacity-90 disabled:opacity-50"
                         >
-                          <Check className="h-4 w-4" aria-hidden="true" />
+                          <Check className="h-[1em] w-[1em]" aria-hidden="true" />
                           Accept & Join
                         </button>
                       </div>
@@ -293,19 +288,14 @@ export const WorkspaceOnboarding: React.FC<WorkspaceOnboardingProps> = ({
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.15 }}
-              className="mx-auto w-full max-w-lg rounded-xl border border-neutral-200 bg-white p-7 dark:border-neutral-800 dark:bg-[#171717]"
+              className="mx-auto w-full max-w-[32rem] rounded-xl border border-neutral-200 bg-white p-[clamp(1.25rem,3dvw,1.75rem)] dark:border-neutral-800 dark:bg-[#171717]"
             >
               <p className="text-xs font-medium text-[#3F6038] dark:text-[#B0C9AB]">
                 Step {step} of 2
               </p>
-              <h1 className="mt-1.5 font-serif text-2xl text-[#0E324D] dark:text-white">
-                {step === 1 ? 'Name your institute' : 'Set branch and session'}
+              <h1 className="mt-1.5 eduman-page-title font-serif text-[#0E324D] dark:text-white">
+                {step === 1 ? 'Name your institute' : 'Branch & session'}
               </h1>
-              <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-                {step === 1
-                  ? 'Every workspace keeps its own students, staff, and records isolated.'
-                  : 'Confirm your starting branch and academic session.'}
-              </p>
 
               {step === 1 ? (
                 <form onSubmit={handleNextStep} className="mt-6 space-y-4">
@@ -355,10 +345,10 @@ export const WorkspaceOnboarding: React.FC<WorkspaceOnboardingProps> = ({
 
                   <button
                     type="submit"
-                    className="inline-flex min-h-[46px] w-full items-center justify-center gap-2 rounded-lg bg-[#204E72] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0E324D]"
+                    className="inline-flex min-h-[2.875rem] w-full items-center justify-center gap-[0.5em] rounded-lg bg-[#204E72] px-[1.25em] py-[0.625em] text-sm font-semibold text-white transition hover:bg-[#0E324D]"
                   >
                     <span>Continue</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    <ArrowRight className="h-[1em] w-[1em]" aria-hidden="true" />
                   </button>
                 </form>
               ) : (
@@ -418,22 +408,22 @@ export const WorkspaceOnboarding: React.FC<WorkspaceOnboardingProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 pt-1">
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
                     <button
                       type="button"
                       onClick={() => setStep(1)}
-                      className="inline-flex min-h-[46px] items-center gap-1.5 rounded-lg border border-neutral-300 px-4 py-2.5 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
+                      className="inline-flex min-h-[2.875rem] items-center gap-[0.45em] rounded-lg border border-neutral-300 px-[1em] py-[0.625em] text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
                     >
-                      <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                      <ArrowLeft className="h-[1em] w-[1em]" aria-hidden="true" />
                       Back
                     </button>
                     <button
                       type="submit"
                       disabled={busy}
-                      className="inline-flex flex-1 min-h-[46px] items-center justify-center gap-2 rounded-lg bg-[#204E72] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0E324D] disabled:opacity-50"
+                      className="inline-flex min-h-[2.875rem] flex-1 items-center justify-center gap-[0.5em] rounded-lg bg-[#204E72] px-[1.25em] py-[0.625em] text-sm font-semibold text-white transition hover:bg-[#0E324D] disabled:opacity-50"
                     >
                       <span>{busy ? 'Creating...' : 'Launch Workspace'}</span>
-                      <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                      <ArrowRight className="h-[1em] w-[1em]" aria-hidden="true" />
                     </button>
                   </div>
                 </form>

@@ -198,29 +198,20 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-4 dark:border-neutral-800">
-        <div>
-          <h1 className="font-serif text-2xl text-[#0E324D] dark:text-white">
-            {mode === 'academics' ? 'Courses & Batches' : 'Batch Attendance'}
-          </h1>
-          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-            {mode === 'academics'
-              ? 'Manage programmes, class batches, assigned teachers, and default fees.'
-              : isStaff
-                ? 'Review every student and confirm marks to publish finalized attendance.'
-                : 'Finalized attendance records for your linked children.'}
-          </p>
-        </div>
+        <h1 className="eduman-page-title font-serif text-[#0E324D] dark:text-white">
+          {mode === 'academics' ? 'Courses & batches' : 'Attendance'}
+        </h1>
 
         {mode === 'academics' && canManageAcademics && (
           <button
             type="button"
             onClick={() => setShowAcadForm((v) => !v)}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+            className="inline-flex min-h-[2.5rem] items-center gap-[0.45em] rounded-lg bg-[#204E72] px-[1em] py-[0.5em] text-xs font-semibold text-white hover:bg-[#0E324D]"
           >
             {showAcadForm ? (
-              <X className="h-4 w-4" aria-hidden="true" />
+              <X className="h-[1em] w-[1em]" aria-hidden="true" />
             ) : (
-              <Plus className="h-4 w-4" aria-hidden="true" />
+              <Plus className="h-[1em] w-[1em]" aria-hidden="true" />
             )}
             {showAcadForm
               ? 'Close Form'
@@ -234,9 +225,9 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
           <button
             type="button"
             onClick={() => setAttTab((prev) => (prev === 'register' ? 'history' : 'register'))}
-            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+            className="inline-flex min-h-[2.5rem] items-center gap-[0.45em] rounded-lg bg-[#204E72] px-[1em] py-[0.5em] text-xs font-semibold text-white hover:bg-[#0E324D]"
           >
-            {attTab === 'register' ? 'View Session History' : 'Open Register'}
+            {attTab === 'register' ? 'Session History' : 'Open Register'}
           </button>
         )}
       </div>
@@ -288,8 +279,8 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
           </div>
 
           {showAcadForm && canManageAcademics && acadTab === 'courses' && (
-            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">Add Course</h2>
+            <section className="rounded-xl border border-[#204E72]/30 bg-white p-[var(--space-card)] dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold text-[#0E324D] dark:text-white">Add course</h2>
               <form onSubmit={(e) => void handleCreateCourse(e)} className="mt-3 grid gap-3 sm:grid-cols-3">
                 <input
                   type="text"
@@ -319,7 +310,7 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
                   <button
                     type="submit"
                     disabled={busy}
-                    className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+                    className="min-h-[2.5rem] rounded-lg bg-[#204E72] px-[1.25em] py-[0.5em] text-xs font-semibold text-white hover:bg-[#0E324D]"
                   >
                     Save Course
                   </button>
@@ -329,9 +320,9 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
           )}
 
           {showAcadForm && canManageAcademics && acadTab === 'batches' && (
-            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
-                Create Class Batch
+            <section className="rounded-xl border border-[#204E72]/30 bg-white p-[var(--space-card)] dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold text-[#0E324D] dark:text-white">
+                New batch
               </h2>
               <form onSubmit={(e) => void handleCreateBatch(e)} className="mt-3 grid gap-3 sm:grid-cols-3">
                 <input
@@ -427,7 +418,7 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
                   <button
                     type="submit"
                     disabled={busy}
-                    className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+                    className="min-h-[2.5rem] rounded-lg bg-[#204E72] px-[1.25em] py-[0.5em] text-xs font-semibold text-white hover:bg-[#0E324D]"
                   >
                     Create Batch
                   </button>
@@ -437,8 +428,8 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
           )}
 
           {acadTab === 'batches' && (
-            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold">Active Batches ({data.batches.length})</h2>
+            <section className="rounded-xl border border-neutral-200 bg-white p-[var(--space-card)] dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold">Batches ({data.batches.length})</h2>
               {data.batches.length === 0 ? (
                 <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
                   No batches created yet. Click New Batch above to get started.
@@ -477,8 +468,8 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
           )}
 
           {acadTab === 'courses' && (
-            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold">Courses ({data.courses.length})</h2>
+            <section className="rounded-xl border border-neutral-200 bg-white p-[var(--space-card)] dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold">Courses ({data.courses.length})</h2>
               {data.courses.length === 0 ? (
                 <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
                   No courses configured yet.
@@ -505,9 +496,9 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
       {mode === 'attendance' && (
         <>
           {!isStaff ? (
-            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold">
-                Finalized Attendance History ({data.attendanceEntries.length})
+            <section className="rounded-xl border border-neutral-200 bg-white p-[var(--space-card)] dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold">
+                Attendance history ({data.attendanceEntries.length})
               </h2>
               {data.attendanceEntries.length === 0 ? (
                 <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
@@ -665,7 +656,7 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
                                     }))
                                   }
                                   placeholder="Optional note"
-                                  className="w-full min-w-[140px] rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                                  className="w-full min-w-[8.75rem] rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs dark:border-neutral-700 dark:bg-[#111111]"
                                 />
                               </td>
                             </tr>
@@ -693,7 +684,7 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
                           type="button"
                           disabled={busy}
                           onClick={() => void handleSaveAttendance(false)}
-                          className="min-h-[40px] rounded-lg border border-neutral-300 px-4 py-2 text-xs font-semibold hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
+                          className="min-h-[2.5rem] rounded-lg border border-neutral-300 px-[1em] py-[0.5em] text-xs font-semibold hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
                         >
                           Save Draft
                         </button>
@@ -701,9 +692,9 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
                           type="button"
                           disabled={busy || !explicitReviewConfirmed}
                           onClick={() => void handleSaveAttendance(true)}
-                          className="min-h-[40px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D] disabled:opacity-50"
+                          className="min-h-[2.5rem] rounded-lg bg-[#204E72] px-[1em] py-[0.5em] text-xs font-semibold text-white hover:bg-[#0E324D] disabled:opacity-50"
                         >
-                          Confirm & Finalize Attendance
+                          Confirm & Finalize
                         </button>
                       </div>
                     </div>
@@ -726,9 +717,9 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
                           type="button"
                           disabled={busy || correctionReason.trim().length < 3}
                           onClick={() => void handleSaveAttendance(true)}
-                          className="min-h-[40px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D] disabled:opacity-50"
+                          className="min-h-[2.5rem] rounded-lg bg-[#204E72] px-[1em] py-[0.5em] text-xs font-semibold text-white hover:bg-[#0E324D] disabled:opacity-50"
                         >
-                          Save Audited Correction
+                          Save Correction
                         </button>
                       </div>
                     </div>
@@ -737,9 +728,9 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
               )}
             </section>
           ) : (
-            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold">
-                Recent Attendance Sessions ({data.attendanceSessions.length})
+            <section className="rounded-xl border border-neutral-200 bg-white p-[var(--space-card)] dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="eduman-section-title font-semibold">
+                Recent sessions ({data.attendanceSessions.length})
               </h2>
               {data.attendanceSessions.length === 0 ? (
                 <p className="py-6 text-xs text-neutral-500 dark:text-neutral-400">
