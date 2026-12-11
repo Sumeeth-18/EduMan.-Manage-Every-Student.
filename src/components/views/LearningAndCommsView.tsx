@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { ExternalLink, Sparkles, Trash2 } from 'lucide-react';
+import { ExternalLink, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { auth } from '@/src/lib/firebase';
 import {
   createAnnouncementRecord,
@@ -13,6 +13,7 @@ import {
   deleteHomeworkRecord,
   deleteTimetableSlotRecord,
   formatTimestamp,
+  isDemoInstitute,
   publishDraftAnnouncement,
   replyParentQueryRecord,
   type WorkspaceDataset,
@@ -60,6 +61,9 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
 
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [ttTab, setTtTab] = useState<'schedule' | 'calendar'>('schedule');
+  const [commsTab, setCommsTab] = useState<'announcements' | 'queries'>('announcements');
+  const [showDrawer, setShowDrawer] = useState(false);
 
   // Timetable & Calendar state
   const [ttBatchId, setTtBatchId] = useState(data.batches[0]?.id ?? '');
@@ -115,6 +119,7 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
         room: ttRoom,
       });
       setTtSubject('');
+      setShowDrawer(false);
       await onChanged();
       setFeedback({ type: 'ok', text: 'Timetable slot added.' });
     } catch (err) {
@@ -137,6 +142,7 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
       });
       setEvTitle('');
       setEvDesc('');
+      setShowDrawer(false);
       await onChanged();
       setFeedback({ type: 'ok', text: 'Calendar event added.' });
     } catch (err) {
@@ -169,6 +175,7 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
       setHwTitle('');
       setHwDesc('');
       setHwUrl('');
+      setShowDrawer(false);
       await onChanged();
       setFeedback({ type: 'ok', text: 'Posted homework / material.' });
     } catch (err) {
@@ -183,6 +190,26 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
     setAiDrafting(true);
     setFeedback(null);
     try {
+      if (isDemoInstitute(data.institute.id)) {
+        const cleanTopic = aiTopic.trim();
+        const audienceLabel =
+          annAudience === 'parents'
+            ? 'Parents & Guardians'
+            : annAudience === 'staff'
+              ? 'Faculty & Staff'
+              : 'All Students, Parents & Staff';
+        setAnnTitle(`${cleanTopic.slice(0, 80)}`);
+        setAnnBody(
+          `Dear ${audienceLabel},\n\nThis circular from ${data.institute.name} shares important updates regarding: ${cleanTopic}.\n\nPlease review the schedule inside your EduMan portal and reach out via Parent Queries if you need any assistance.\n\nWarm regards,\n${data.institute.name}`,
+        );
+        setAnnAiAssisted(true);
+        setAnnHumanApproved(false);
+        setFeedback({
+          type: 'ok',
+          text: 'Sample AI draft prepared. Review and confirm before publishing.',
+        });
+        return;
+      }
       const token = await auth.currentUser?.getIdToken();
       if (!token) throw new Error('Authentication required.');
       const res = await fetch('/api/ai/assist', {
@@ -208,7 +235,7 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
       setAnnHumanApproved(false);
       setFeedback({
         type: 'ok',
-        text: 'AI draft prepared. Review every detail and check confirmation before publishing.',
+        text: 'AI draft prepared. Review and confirm before publishing.',
       });
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Unable to draft notice.' });
@@ -237,10 +264,11 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
       setAnnBody('');
       setAnnAiAssisted(false);
       setAnnHumanApproved(false);
+      setShowDrawer(false);
       await onChanged();
       setFeedback({
         type: 'ok',
-        text: publishImmediately ? 'Notice published after human review.' : 'Notice saved as draft.',
+        text: publishImmediately ? 'Notice published.' : 'Notice saved as draft.',
       });
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Unable to save notice.' });
@@ -264,6 +292,7 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
       );
       setPqSubject('');
       setPqMessage('');
+      setShowDrawer(false);
       await onChanged();
       setFeedback({ type: 'ok', text: 'Query sent to institute staff.' });
     } catch (err) {
@@ -273,23 +302,61 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
     }
   };
 
+  const canShowPrimaryCta =
+    mode === 'timetable'
+      ? isStaff && canManageTimetable
+      : mode === 'homework'
+        ? isStaff && canManageHomework
+        : isStaff
+          ? canAnnounce && commsTab === 'announcements'
+          : data.students.length > 0 && commsTab === 'queries';
+
+  const primaryCtaLabel = showDrawer
+    ? 'Close Form'
+    : mode === 'timetable'
+      ? ttTab === 'schedule'
+        ? 'Add Slot'
+        : 'Add Event'
+      : mode === 'homework'
+        ? 'Post Material'
+        : isStaff
+          ? 'Compose Notice'
+          : 'Ask Staff';
+
   return (
-    <div className="space-y-8">
-      <div className="border-b border-neutral-200 pb-4 dark:border-neutral-800">
-        <h1 className="font-serif text-2xl text-[#0E324D] dark:text-white">
-          {mode === 'timetable'
-            ? 'Class Timetable & Academic Calendar'
-            : mode === 'homework'
-              ? 'Homework & Study Materials'
-              : 'Communication, Circulars & Parent Queries'}
-        </h1>
-        <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-          {mode === 'timetable'
-            ? 'Weekly batch schedules, room allocations, holidays, exams, and schedule-change notices.'
-            : mode === 'homework'
-              ? 'Teacher-posted homework and study resource links. Parents view assigned materials without student file uploads.'
-              : 'Human-approved circulars, message delivery log, and parent–teacher queries. Automated WhatsApp/SMS sending is disabled.'}
-        </p>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-4 dark:border-neutral-800">
+        <div>
+          <h1 className="font-serif text-2xl text-[#0E324D] dark:text-white">
+            {mode === 'timetable'
+              ? 'Timetable & Calendar'
+              : mode === 'homework'
+                ? 'Homework & Materials'
+                : 'Communication'}
+          </h1>
+          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+            {mode === 'timetable'
+              ? 'Weekly batch schedules and upcoming academic dates.'
+              : mode === 'homework'
+                ? 'Share batch assignments and validated study resource links.'
+                : 'Publish reviewed circulars and resolve parent queries.'}
+          </p>
+        </div>
+
+        {canShowPrimaryCta && (
+          <button
+            type="button"
+            onClick={() => setShowDrawer((v) => !v)}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+          >
+            {showDrawer ? (
+              <X className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Plus className="h-4 w-4" aria-hidden="true" />
+            )}
+            {primaryCtaLabel}
+          </button>
+        )}
       </div>
 
       {feedback && (
@@ -306,217 +373,323 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
       )}
 
       {mode === 'timetable' && (
-        <div className="grid gap-6 lg:grid-cols-12">
-          <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] lg:col-span-7">
-            <h2 className="text-sm font-semibold">Weekly Schedule ({data.timetableSlots.length})</h2>
-            {data.timetableSlots.length === 0 ? (
-              <p className="py-6 text-xs text-neutral-500 dark:text-neutral-400">
-                No timetable slots configured yet.
-              </p>
-            ) : (
-              <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
-                {data.timetableSlots.map((slot) => (
-                  <div key={slot.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
-                    <div>
-                      <p className="font-semibold">
-                        {slot.dayOfWeek} · <span className="font-mono">{slot.startTime}–{slot.endTime}</span> · {slot.batchName}
-                      </p>
-                      <p className="mt-0.5 text-neutral-500 dark:text-neutral-400">
-                        {slot.subject} · {slot.teacherName}
-                        {slot.room ? ` · Room ${slot.room}` : ''}
-                      </p>
-                    </div>
-                    {isStaff && canManageTimetable && (
-                      <button
-                        type="button"
-                        onClick={() => void deleteTimetableSlotRecord(data.institute.id, slot.id).then(onChanged)}
-                        aria-label="Delete timetable slot"
-                        className="p-1.5 text-neutral-500 hover:text-red-600"
-                      >
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
+        <div className="space-y-5">
+          <div className="inline-flex rounded-lg border border-neutral-200 bg-white p-1 dark:border-neutral-800 dark:bg-[#171717]">
+            <button
+              type="button"
+              onClick={() => {
+                setTtTab('schedule');
+                setShowDrawer(false);
+              }}
+              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                ttTab === 'schedule'
+                  ? 'bg-[#204E72] text-white'
+                  : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
+              }`}
+            >
+              Weekly Schedule ({data.timetableSlots.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setTtTab('calendar');
+                setShowDrawer(false);
+              }}
+              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                ttTab === 'calendar'
+                  ? 'bg-[#204E72] text-white'
+                  : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
+              }`}
+            >
+              Academic Calendar ({data.calendarEvents.length})
+            </button>
+          </div>
 
-            <h2 className="mt-6 border-t border-neutral-200 pt-5 text-sm font-semibold dark:border-neutral-800">
-              Academic Calendar & Holidays ({data.calendarEvents.length})
-            </h2>
-            {data.calendarEvents.length === 0 ? (
-              <p className="py-4 text-xs text-neutral-500 dark:text-neutral-400">
-                No calendar events added yet.
-              </p>
-            ) : (
-              <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
-                {data.calendarEvents.map((ev) => (
-                  <div key={ev.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
-                    <div>
-                      <p className="font-semibold">
-                        <span className="font-mono text-[#204E72] dark:text-[#B3CCE0]">{ev.eventDate}</span> · {ev.title}
-                      </p>
-                      <p className="mt-0.5 text-neutral-500 dark:text-neutral-400">
-                        {ev.category.replace('_', ' ')}
-                        {ev.description ? ` · ${ev.description}` : ''}
-                      </p>
-                    </div>
-                    {isStaff && canManageTimetable && (
-                      <button
-                        type="button"
-                        onClick={() => void deleteCalendarEventRecord(data.institute.id, ev.id).then(onChanged)}
-                        aria-label="Delete calendar event"
-                        className="p-1.5 text-neutral-500 hover:text-red-600"
-                      >
-                        <Trash2 className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          {isStaff && canManageTimetable && (
-            <div className="space-y-6 lg:col-span-5">
-              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-                <h2 className="text-sm font-semibold">Add Timetable Slot</h2>
-                <form onSubmit={(e) => void handleAddSlot(e)} className="mt-3 space-y-3">
-                  <select
-                    required
-                    value={ttBatchId}
-                    onChange={(e) => setTtBatchId(e.target.value)}
-                    aria-label="Timetable batch"
-                    className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                  >
-                    <option value="">Select batch...</option>
-                    {data.batches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="grid grid-cols-3 gap-2">
-                    <select
-                      value={ttDay}
-                      onChange={(e) => setTtDay(e.target.value as WeekdayShort)}
-                      aria-label="Day of week"
-                      className="rounded-lg border border-neutral-300 bg-white px-2.5 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    >
-                      {WEEKDAYS.map((d) => (
-                        <option key={d} value={d}>
-                          {d}
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      type="text"
-                      required
-                      value={ttStart}
-                      onChange={(e) => setTtStart(e.target.value)}
-                      placeholder="16:00"
-                      className="rounded-lg border border-neutral-300 bg-white px-2.5 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                    <input
-                      type="text"
-                      required
-                      value={ttEnd}
-                      onChange={(e) => setTtEnd(e.target.value)}
-                      placeholder="17:00"
-                      className="rounded-lg border border-neutral-300 bg-white px-2.5 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      placeholder="Subject (optional)"
-                      value={ttSubject}
-                      onChange={(e) => setTtSubject(e.target.value)}
-                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Room"
-                      value={ttRoom}
-                      onChange={(e) => setTtRoom(e.target.value)}
-                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="w-full min-h-[40px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white"
-                  >
-                    Add Timetable Slot
-                  </button>
-                </form>
-              </section>
-
-              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-                <h2 className="text-sm font-semibold">Add Calendar Event / Holiday</h2>
-                <form onSubmit={(e) => void handleAddEvent(e)} className="mt-3 space-y-3">
+          {showDrawer && isStaff && canManageTimetable && ttTab === 'schedule' && (
+            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="text-sm font-semibold">Add Timetable Slot</h2>
+              <form onSubmit={(e) => void handleAddSlot(e)} className="mt-3 grid gap-3 sm:grid-cols-3">
+                <select
+                  required
+                  value={ttBatchId}
+                  onChange={(e) => setTtBatchId(e.target.value)}
+                  aria-label="Timetable batch"
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                >
+                  <option value="">Select batch...</option>
+                  {data.batches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={ttDay}
+                  onChange={(e) => setTtDay(e.target.value as WeekdayShort)}
+                  aria-label="Day of week"
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                >
+                  {WEEKDAYS.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+                <div className="grid grid-cols-2 gap-2">
                   <input
                     type="text"
                     required
-                    placeholder="Event or Holiday Title *"
-                    value={evTitle}
-                    onChange={(e) => setEvTitle(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                    value={ttStart}
+                    onChange={(e) => setTtStart(e.target.value)}
+                    placeholder="16:00"
+                    className="rounded-lg border border-neutral-300 bg-white px-2.5 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
                   />
-                  <div className="grid grid-cols-2 gap-2">
-                    <select
-                      value={evCategory}
-                      onChange={(e) => setEvCategory(e.target.value as CalendarEvent['category'])}
-                      aria-label="Event category"
-                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    >
-                      <option value="event">Event</option>
-                      <option value="holiday">Holiday</option>
-                      <option value="exam">Exam Date</option>
-                      <option value="schedule_change">Schedule Change</option>
-                    </select>
-                    <input
-                      type="date"
-                      required
-                      value={evDate}
-                      onChange={(e) => setEvDate(e.target.value)}
-                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                  </div>
                   <input
                     type="text"
-                    placeholder="Short description"
-                    value={evDesc}
-                    onChange={(e) => setEvDesc(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                    required
+                    value={ttEnd}
+                    onChange={(e) => setTtEnd(e.target.value)}
+                    placeholder="17:00"
+                    className="rounded-lg border border-neutral-300 bg-white px-2.5 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
                   />
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="w-full min-h-[40px] rounded-lg border border-neutral-300 px-4 py-2 text-xs font-semibold hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
-                  >
-                    Save Calendar Event
-                  </button>
-                </form>
-              </section>
-            </div>
+                </div>
+                <input
+                  type="text"
+                  placeholder="Subject (optional)"
+                  value={ttSubject}
+                  onChange={(e) => setTtSubject(e.target.value)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                />
+                <input
+                  type="text"
+                  placeholder="Room"
+                  value={ttRoom}
+                  onChange={(e) => setTtRoom(e.target.value)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                />
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="min-h-[38px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white"
+                >
+                  Save Slot
+                </button>
+              </form>
+            </section>
+          )}
+
+          {showDrawer && isStaff && canManageTimetable && ttTab === 'calendar' && (
+            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="text-sm font-semibold">Add Calendar Event / Holiday</h2>
+              <form onSubmit={(e) => void handleAddEvent(e)} className="mt-3 grid gap-3 sm:grid-cols-3">
+                <input
+                  type="text"
+                  required
+                  placeholder="Event or Holiday Title *"
+                  value={evTitle}
+                  onChange={(e) => setEvTitle(e.target.value)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                />
+                <select
+                  value={evCategory}
+                  onChange={(e) => setEvCategory(e.target.value as CalendarEvent['category'])}
+                  aria-label="Event category"
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                >
+                  <option value="event">Event</option>
+                  <option value="holiday">Holiday</option>
+                  <option value="exam">Exam Date</option>
+                  <option value="schedule_change">Schedule Change</option>
+                </select>
+                <input
+                  type="date"
+                  required
+                  value={evDate}
+                  onChange={(e) => setEvDate(e.target.value)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                />
+                <input
+                  type="text"
+                  placeholder="Short description"
+                  value={evDesc}
+                  onChange={(e) => setEvDesc(e.target.value)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111] sm:col-span-2"
+                />
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="min-h-[38px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white"
+                >
+                  Save Event
+                </button>
+              </form>
+            </section>
+          )}
+
+          {ttTab === 'schedule' && (
+            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="text-sm font-semibold">Weekly Schedule ({data.timetableSlots.length})</h2>
+              {data.timetableSlots.length === 0 ? (
+                <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+                  No timetable slots configured yet.
+                </p>
+              ) : (
+                <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
+                  {data.timetableSlots.map((slot) => (
+                    <div key={slot.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
+                      <div>
+                        <p className="font-semibold">
+                          {slot.dayOfWeek} · <span className="font-mono">{slot.startTime}–{slot.endTime}</span> · {slot.batchName}
+                        </p>
+                        <p className="mt-0.5 text-neutral-500 dark:text-neutral-400">
+                          {slot.subject} · {slot.teacherName}
+                          {slot.room ? ` · Room ${slot.room}` : ''}
+                        </p>
+                      </div>
+                      {isStaff && canManageTimetable && (
+                        <button
+                          type="button"
+                          onClick={() => void deleteTimetableSlotRecord(data.institute.id, slot.id).then(onChanged)}
+                          aria-label="Delete timetable slot"
+                          className="p-1.5 text-neutral-500 hover:text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {ttTab === 'calendar' && (
+            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="text-sm font-semibold">
+                Academic Calendar & Holidays ({data.calendarEvents.length})
+              </h2>
+              {data.calendarEvents.length === 0 ? (
+                <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+                  No calendar events added yet.
+                </p>
+              ) : (
+                <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
+                  {data.calendarEvents.map((ev) => (
+                    <div key={ev.id} className="flex items-center justify-between gap-3 py-2.5 text-xs">
+                      <div>
+                        <p className="font-semibold">
+                          <span className="font-mono text-[#204E72] dark:text-[#B3CCE0]">{ev.eventDate}</span> · {ev.title}
+                        </p>
+                        <p className="mt-0.5 text-neutral-500 dark:text-neutral-400">
+                          {ev.category.replace('_', ' ')}
+                          {ev.description ? ` · ${ev.description}` : ''}
+                        </p>
+                      </div>
+                      {isStaff && canManageTimetable && (
+                        <button
+                          type="button"
+                          onClick={() => void deleteCalendarEventRecord(data.institute.id, ev.id).then(onChanged)}
+                          aria-label="Delete calendar event"
+                          className="p-1.5 text-neutral-500 hover:text-red-600"
+                        >
+                          <Trash2 className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
           )}
         </div>
       )}
 
       {mode === 'homework' && (
-        <div className="grid gap-6 lg:grid-cols-12">
-          <section
-            className={`rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] ${
-              isStaff && canManageHomework ? 'lg:col-span-7' : 'lg:col-span-12'
-            }`}
-          >
+        <div className="space-y-5">
+          {showDrawer && isStaff && canManageHomework && (
+            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="text-sm font-semibold">Post Homework / Study Material</h2>
+              <form onSubmit={(e) => void handleCreateHomework(e)} className="mt-4 grid gap-3 sm:grid-cols-2">
+                <select
+                  value={hwType}
+                  onChange={(e) => setHwType(e.target.value as 'homework' | 'study_material')}
+                  aria-label="Resource type"
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                >
+                  <option value="homework">Homework</option>
+                  <option value="study_material">Study Material</option>
+                </select>
+                <select
+                  required
+                  value={hwBatchId}
+                  onChange={(e) => setHwBatchId(e.target.value)}
+                  aria-label="Target batch"
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                >
+                  <option value="">Select batch...</option>
+                  {data.batches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  required
+                  placeholder="Title *"
+                  value={hwTitle}
+                  onChange={(e) => setHwTitle(e.target.value)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    placeholder="Subject"
+                    value={hwSubject}
+                    onChange={(e) => setHwSubject(e.target.value)}
+                    className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                  />
+                  <input
+                    type="date"
+                    value={hwDue}
+                    onChange={(e) => setHwDue(e.target.value)}
+                    aria-label="Due date"
+                    className="rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                  />
+                </div>
+                <textarea
+                  required
+                  rows={3}
+                  maxLength={1000}
+                  placeholder="Assignment instructions or reading notes *"
+                  value={hwDesc}
+                  onChange={(e) => setHwDesc(e.target.value)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111] sm:col-span-2"
+                />
+                <input
+                  type="url"
+                  placeholder="Optional https:// study resource URL"
+                  value={hwUrl}
+                  onChange={(e) => setHwUrl(e.target.value)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111] sm:col-span-2"
+                />
+                <div className="sm:col-span-2">
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white"
+                  >
+                    Post to Batch
+                  </button>
+                </div>
+              </form>
+            </section>
+          )}
+
+          <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
             <h2 className="text-sm font-semibold">
               Posted Homework & Study Resources ({data.homework.length})
             </h2>
-            <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-              Free-first mode uses structured notes and validated HTTPS links (binary uploads disabled to preserve ₹0 no-card billing).
-            </p>
             {data.homework.length === 0 ? (
               <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
                 No homework or study materials posted yet.
@@ -564,102 +737,209 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
               </div>
             )}
           </section>
+        </div>
+      )}
 
-          {isStaff && canManageHomework && (
-            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] lg:col-span-5">
-              <h2 className="text-sm font-semibold">Post Homework / Study Material</h2>
-              <form onSubmit={(e) => void handleCreateHomework(e)} className="mt-4 space-y-3">
-                <div className="grid grid-cols-2 gap-2">
+      {mode === 'communication' && (
+        <div className="space-y-5">
+          <div className="inline-flex rounded-lg border border-neutral-200 bg-white p-1 dark:border-neutral-800 dark:bg-[#171717]">
+            <button
+              type="button"
+              onClick={() => {
+                setCommsTab('announcements');
+                setShowDrawer(false);
+              }}
+              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                commsTab === 'announcements'
+                  ? 'bg-[#204E72] text-white'
+                  : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
+              }`}
+            >
+              Announcements ({data.announcements.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setCommsTab('queries');
+                setShowDrawer(false);
+              }}
+              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                commsTab === 'queries'
+                  ? 'bg-[#204E72] text-white'
+                  : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
+              }`}
+            >
+              Parent Queries ({data.parentQueries.length})
+            </button>
+          </div>
+
+          {showDrawer && isStaff && canAnnounce && commsTab === 'announcements' && (
+            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
+                Compose Notice / Circular
+              </h2>
+
+              {canUseAiDraft && (
+                <div className="mt-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-800 dark:bg-[#111111]">
+                  <p className="flex items-center gap-1.5 text-xs font-semibold text-[#204E72] dark:text-[#B3CCE0]">
+                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                    AI Draft Assistant (Optional)
+                  </p>
+                  <div className="mt-2 flex gap-2">
+                    <input
+                      type="text"
+                      value={aiTopic}
+                      onChange={(e) => setAiTopic(e.target.value)}
+                      placeholder="e.g. Saturday PTM schedule and term exam dates"
+                      className="flex-1 rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs dark:border-neutral-700 dark:bg-[#181818]"
+                    />
+                    <button
+                      type="button"
+                      disabled={aiDrafting || !aiTopic.trim()}
+                      onClick={() => void handleGenerateAiDraft()}
+                      className="shrink-0 rounded-lg border border-[#204E72] px-3 py-1.5 text-xs font-semibold text-[#204E72] hover:bg-[#B3CCE0]/20 disabled:opacity-50 dark:border-[#B3CCE0]/50 dark:text-[#B3CCE0]"
+                    >
+                      {aiDrafting ? 'Drafting...' : 'Draft'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              <div className="mt-4 space-y-3">
+                <div className="grid gap-3 sm:grid-cols-2">
                   <select
-                    value={hwType}
-                    onChange={(e) => setHwType(e.target.value as 'homework' | 'study_material')}
-                    aria-label="Resource type"
+                    value={annAudience}
+                    onChange={(e) => setAnnAudience(e.target.value as Announcement['audience'])}
+                    aria-label="Audience"
                     className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
                   >
-                    <option value="homework">Homework</option>
-                    <option value="study_material">Study Material</option>
+                    <option value="all">All Institute Members</option>
+                    <option value="parents">Parents Only</option>
+                    <option value="staff">Staff Only</option>
                   </select>
-                  <select
+                  <input
+                    type="text"
                     required
-                    value={hwBatchId}
-                    onChange={(e) => setHwBatchId(e.target.value)}
-                    aria-label="Target batch"
+                    placeholder="Circular Subject / Title *"
+                    value={annTitle}
+                    onChange={(e) => setAnnTitle(e.target.value)}
+                    className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                  />
+                </div>
+                <textarea
+                  required
+                  rows={4}
+                  maxLength={2000}
+                  placeholder="Notice message body *"
+                  value={annBody}
+                  onChange={(e) => setAnnBody(e.target.value)}
+                  className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                />
+                <label className="flex items-start gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={annHumanApproved}
+                    onChange={(e) => setAnnHumanApproved(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    I have reviewed the audience and final text and approve publishing this notice.
+                  </span>
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={busy || !annTitle.trim() || !annBody.trim()}
+                    onClick={() => void handleSaveAnnouncement(false)}
+                    className="min-h-[40px] rounded-lg border border-neutral-300 px-4 py-2 text-xs font-semibold dark:border-neutral-700"
+                  >
+                    Save as Draft
+                  </button>
+                  {canApproveSend && (
+                    <button
+                      type="button"
+                      disabled={busy || !annTitle.trim() || !annBody.trim() || !annHumanApproved}
+                      onClick={() => void handleSaveAnnouncement(true)}
+                      className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white disabled:opacity-50"
+                    >
+                      Approve & Publish
+                    </button>
+                  )}
+                </div>
+              </div>
+            </section>
+          )}
+
+          {showDrawer && !isStaff && data.students.length > 0 && commsTab === 'queries' && (
+            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="text-sm font-semibold">Send Query or Feedback</h2>
+              <form onSubmit={(e) => void handleSubmitParentQuery(e)} className="mt-3 space-y-3">
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <select
+                    value={pqStudentId || data.students[0]?.id}
+                    onChange={(e) => setPqStudentId(e.target.value)}
+                    aria-label="Linked child"
                     className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
                   >
-                    <option value="">Select batch...</option>
-                    {data.batches.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        {b.name}
+                    {data.students.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.fullName}
                       </option>
                     ))}
+                  </select>
+                  <select
+                    value={pqCategory}
+                    onChange={(e) => setPqCategory(e.target.value as ParentQuery['category'])}
+                    aria-label="Query category"
+                    className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                  >
+                    <option value="query">Query</option>
+                    <option value="feedback">Feedback</option>
+                    <option value="complaint">Complaint / Grievance</option>
                   </select>
                 </div>
                 <input
                   type="text"
                   required
-                  placeholder="Title *"
-                  value={hwTitle}
-                  onChange={(e) => setHwTitle(e.target.value)}
+                  placeholder="Subject *"
+                  value={pqSubject}
+                  onChange={(e) => setPqSubject(e.target.value)}
                   className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
                 />
-                <div className="grid grid-cols-2 gap-2">
-                  <input
-                    type="text"
-                    placeholder="Subject"
-                    value={hwSubject}
-                    onChange={(e) => setHwSubject(e.target.value)}
-                    className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                  />
-                  <input
-                    type="date"
-                    value={hwDue}
-                    onChange={(e) => setHwDue(e.target.value)}
-                    aria-label="Due date"
-                    className="rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                  />
-                </div>
                 <textarea
                   required
                   rows={3}
-                  maxLength={1000}
-                  placeholder="Assignment instructions or reading notes *"
-                  value={hwDesc}
-                  onChange={(e) => setHwDesc(e.target.value)}
-                  className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                />
-                <input
-                  type="url"
-                  placeholder="Optional https:// study resource URL"
-                  value={hwUrl}
-                  onChange={(e) => setHwUrl(e.target.value)}
+                  placeholder="Message to institute staff *"
+                  value={pqMessage}
+                  onChange={(e) => setPqMessage(e.target.value)}
                   className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
                 />
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full min-h-[40px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white"
+                  className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white"
                 >
-                  Post to Batch
+                  Send Message
                 </button>
               </form>
             </section>
           )}
-        </div>
-      )}
 
-      {mode === 'communication' && (
-        <div className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-12">
-            <section
-              className={`rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] ${
-                isStaff && canAnnounce ? 'lg:col-span-7' : 'lg:col-span-12'
-              }`}
-            >
-              <h2 className="text-sm font-semibold">
-                Announcements & Circulars ({data.announcements.length})
-              </h2>
+          {commsTab === 'announcements' && (
+            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-sm font-semibold">
+                  Announcements & Circulars ({data.announcements.length})
+                </h2>
+                {isStaff && (
+                  <span className="font-mono text-[11px] text-neutral-500 dark:text-neutral-400">
+                    Email quota: {data.institute.emailMonthlyUsed ?? 0} /{' '}
+                    {data.institute.emailMonthlyLimit ?? 500}
+                  </span>
+                )}
+              </div>
               {data.announcements.length === 0 ? (
-                <p className="py-6 text-xs text-neutral-500 dark:text-neutral-400">
+                <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
                   No circulars published yet.
                 </p>
               ) : (
@@ -670,7 +950,7 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
                         <h3 className="text-sm font-semibold">{a.title}</h3>
                         <span className="text-xs text-neutral-500 dark:text-neutral-400">
                           {a.status === 'published' ? 'Published' : 'Draft'} · {a.audience} ·{' '}
-                          {a.aiAssisted ? 'AI-assisted draft · ' : ''}
+                          {a.aiAssisted ? 'AI-assisted · ' : ''}
                           {formatTimestamp(a.createdAt)}
                         </span>
                       </div>
@@ -698,118 +978,15 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
                 </div>
               )}
             </section>
+          )}
 
-            {isStaff && canAnnounce && (
-              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] lg:col-span-5">
-                <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
-                  Compose Notice / Circular
-                </h2>
-
-                {canUseAiDraft && (
-                  <div className="mt-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3 dark:border-neutral-800 dark:bg-[#111111]">
-                    <p className="flex items-center gap-1.5 text-xs font-semibold text-[#204E72] dark:text-[#B3CCE0]">
-                      <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                      AI Draft Assistant (Optional · Human Review Required)
-                    </p>
-                    <p className="mt-1 text-[11px] text-neutral-500 dark:text-neutral-400">
-                      Do not enter sensitive student personal records. AI prepares an editable draft only.
-                    </p>
-                    <div className="mt-2 flex gap-2">
-                      <input
-                        type="text"
-                        value={aiTopic}
-                        onChange={(e) => setAiTopic(e.target.value)}
-                        placeholder="e.g. Saturday PTM schedule and term exam dates"
-                        className="flex-1 rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs dark:border-neutral-700 dark:bg-[#181818]"
-                      />
-                      <button
-                        type="button"
-                        disabled={aiDrafting || !aiTopic.trim()}
-                        onClick={() => void handleGenerateAiDraft()}
-                        className="shrink-0 rounded-lg border border-[#204E72] px-3 py-1.5 text-xs font-semibold text-[#204E72] hover:bg-[#B3CCE0]/20 disabled:opacity-50 dark:border-[#B3CCE0]/50 dark:text-[#B3CCE0]"
-                      >
-                        {aiDrafting ? 'Drafting...' : 'Draft'}
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                <div className="mt-4 space-y-3">
-                  <select
-                    value={annAudience}
-                    onChange={(e) => setAnnAudience(e.target.value as Announcement['audience'])}
-                    aria-label="Audience"
-                    className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                  >
-                    <option value="all">All Institute Members</option>
-                    <option value="parents">Parents Only</option>
-                    <option value="staff">Staff Only</option>
-                  </select>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Circular Subject / Title *"
-                    value={annTitle}
-                    onChange={(e) => setAnnTitle(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                  />
-                  <textarea
-                    required
-                    rows={4}
-                    maxLength={2000}
-                    placeholder="Notice message body *"
-                    value={annBody}
-                    onChange={(e) => setAnnBody(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                  />
-                  <label className="flex items-start gap-2 text-xs">
-                    <input
-                      type="checkbox"
-                      checked={annHumanApproved}
-                      onChange={(e) => setAnnHumanApproved(e.target.checked)}
-                      className="mt-0.5"
-                    />
-                    <span>
-                      I have reviewed the audience and final text and explicitly approve publishing this notice.
-                    </span>
-                  </label>
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      disabled={busy || !annTitle.trim() || !annBody.trim()}
-                      onClick={() => void handleSaveAnnouncement(false)}
-                      className="min-h-[40px] flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-xs font-semibold dark:border-neutral-700"
-                    >
-                      Save as Draft
-                    </button>
-                    {canApproveSend && (
-                      <button
-                        type="button"
-                        disabled={busy || !annTitle.trim() || !annBody.trim() || !annHumanApproved}
-                        onClick={() => void handleSaveAnnouncement(true)}
-                        className="min-h-[40px] flex-1 rounded-lg bg-[#204E72] px-3 py-2 text-xs font-semibold text-white disabled:opacity-50"
-                      >
-                        Approve & Publish
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </section>
-            )}
-          </div>
-
-          {/* Parent Queries & Feedback */}
-          <div className="grid gap-6 lg:grid-cols-12">
-            <section
-              className={`rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] ${
-                !isStaff && data.students.length > 0 ? 'lg:col-span-7' : 'lg:col-span-12'
-              }`}
-            >
+          {commsTab === 'queries' && (
+            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
               <h2 className="text-sm font-semibold">
-                Parent–Teacher Queries, Feedback & Complaints ({data.parentQueries.length})
+                Parent–Teacher Queries ({data.parentQueries.length})
               </h2>
               {data.parentQueries.length === 0 ? (
-                <p className="py-6 text-xs text-neutral-500 dark:text-neutral-400">
+                <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
                   No parent queries logged yet.
                 </p>
               ) : (
@@ -861,76 +1038,6 @@ export const LearningAndCommsView: React.FC<LearningCommsProps> = ({
                   ))}
                 </div>
               )}
-            </section>
-
-            {!isStaff && data.students.length > 0 && (
-              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] lg:col-span-5">
-                <h2 className="text-sm font-semibold">Send Query or Feedback</h2>
-                <form onSubmit={(e) => void handleSubmitParentQuery(e)} className="mt-3 space-y-3">
-                  <div className="grid grid-cols-2 gap-2">
-                    <select
-                      value={pqStudentId || data.students[0]?.id}
-                      onChange={(e) => setPqStudentId(e.target.value)}
-                      aria-label="Linked child"
-                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    >
-                      {data.students.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.fullName}
-                        </option>
-                      ))}
-                    </select>
-                    <select
-                      value={pqCategory}
-                      onChange={(e) => setPqCategory(e.target.value as ParentQuery['category'])}
-                      aria-label="Query category"
-                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    >
-                      <option value="query">Query</option>
-                      <option value="feedback">Feedback</option>
-                      <option value="complaint">Complaint / Grievance</option>
-                    </select>
-                  </div>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Subject *"
-                    value={pqSubject}
-                    onChange={(e) => setPqSubject(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                  />
-                  <textarea
-                    required
-                    rows={3}
-                    placeholder="Message to institute staff *"
-                    value={pqMessage}
-                    onChange={(e) => setPqMessage(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                  />
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="w-full min-h-[40px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white"
-                  >
-                    Send Message
-                  </button>
-                </form>
-              </section>
-            )}
-          </div>
-
-          {isStaff && (
-            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold">
-                Communication Approval & Delivery Log ({data.communicationLogs.length})
-              </h2>
-              <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                In-app messaging is active at ₹0 cost. Automated WhatsApp is excluded; SMS remains disabled until an approved provider & budget are configured. Optional email quota:{' '}
-                <span className="font-mono">
-                  {data.institute.emailMonthlyUsed ?? 0} / {data.institute.emailMonthlyLimit ?? 500}
-                </span>{' '}
-                emails/month.
-              </p>
             </section>
           )}
         </div>

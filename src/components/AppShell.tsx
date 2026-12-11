@@ -29,6 +29,7 @@ import {
   X,
 } from 'lucide-react';
 import { auth } from '@/src/lib/firebase';
+import type { GuestPerspective } from '@/src/lib/eduman-service';
 import { formatRoleLabel, hasPermission, isStaffRole } from '@/src/lib/rbac';
 import type {
   AppSectionId,
@@ -37,6 +38,7 @@ import type {
   ThemePreference,
   UserMembership,
 } from '@/src/lib/types';
+import { EduManFooter } from './EduManFooter';
 import { EduManLogo } from './EduManLogo';
 import { PWAInstallButton } from './PWAControls';
 
@@ -62,6 +64,10 @@ interface AppShellProps {
   refreshing: boolean;
   theme: ThemePreference;
   onToggleTheme: () => void;
+  isGuestPreview?: boolean;
+  guestPerspective?: GuestPerspective;
+  onSwitchGuestPerspective?: (next: GuestPerspective) => void;
+  onExitGuestPreview?: (target?: 'home' | 'signin' | 'signup') => void;
   children: React.ReactNode;
 }
 
@@ -81,6 +87,10 @@ export const AppShell: React.FC<AppShellProps> = ({
   refreshing,
   theme,
   onToggleTheme,
+  isGuestPreview = false,
+  guestPerspective = 'staff',
+  onSwitchGuestPerspective,
+  onExitGuestPreview,
   children,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -108,7 +118,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         ]
       : []),
     ...(canViewAudit ? [{ id: 'audit' as const, label: 'Audit Trail', icon: History }] : []),
-    { id: 'privacy', label: 'Privacy & DPDP', icon: Lock },
+    { id: 'privacy', label: 'Privacy & Account', icon: Lock },
     ...(isSuperAdmin ? [{ id: 'superadmin' as const, label: 'Super Admin', icon: Shield }] : []),
   ];
 
@@ -144,6 +154,7 @@ export const AppShell: React.FC<AppShellProps> = ({
           <select
             id="desktop-ws-select"
             value={institute.id}
+            disabled={isGuestPreview}
             onChange={(e) => {
               if (e.target.value === '__manage__') {
                 onManageWorkspaces();
@@ -151,7 +162,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 onSwitchWorkspace(e.target.value);
               }
             }}
-            className="mt-1.5 w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 text-xs font-medium text-neutral-900 focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111] dark:text-neutral-100"
+            className="mt-1.5 w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 text-xs font-medium text-neutral-900 focus:border-[#204E72] focus:outline-none disabled:opacity-80 dark:border-neutral-700 dark:bg-[#111111] dark:text-neutral-100"
           >
             {allMemberships.map((m) => (
               <option key={m.instituteId} value={m.instituteId}>
@@ -163,7 +174,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                 {institute.name} ({institute.orgCode})
               </option>
             )}
-            <option value="__manage__">+ Create or Join Workspace</option>
+            {!isGuestPreview && <option value="__manage__">+ Create or Join Workspace</option>}
           </select>
           <div className="mt-2 flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
             <span className="font-mono">{institute.orgCode}</span>
@@ -201,18 +212,29 @@ export const AppShell: React.FC<AppShellProps> = ({
             <p className="truncate text-xs text-neutral-500 dark:text-neutral-400">{userEmail}</p>
           </div>
           <div className="flex items-center gap-2">
+            {isGuestPreview ? (
+              <button
+                type="button"
+                onClick={() => onExitGuestPreview?.('signup')}
+                className="inline-flex flex-1 min-h-[38px] items-center justify-center gap-1.5 rounded-lg bg-[#204E72] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#0E324D]"
+              >
+                <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                Create Real
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onManageWorkspaces}
+                className="inline-flex flex-1 min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
+              >
+                <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
+                Workspaces
+              </button>
+            )}
             <button
               type="button"
-              onClick={onManageWorkspaces}
-              className="inline-flex flex-1 min-h-[38px] items-center justify-center gap-1.5 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
-            >
-              <PlusCircle className="h-3.5 w-3.5" aria-hidden="true" />
-              Workspaces
-            </button>
-            <button
-              type="button"
-              onClick={() => void signOut(auth)}
-              aria-label="Sign out"
+              onClick={() => (isGuestPreview ? onExitGuestPreview?.('home') : void signOut(auth))}
+              aria-label={isGuestPreview ? 'Exit Guest Tour' : 'Sign out'}
               className="inline-flex h-[38px] w-[38px] items-center justify-center rounded-lg border border-neutral-200 text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:text-neutral-200 dark:hover:bg-neutral-800"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
@@ -223,6 +245,57 @@ export const AppShell: React.FC<AppShellProps> = ({
 
       {/* Main Column */}
       <div className="flex min-h-screen flex-col lg:pl-64">
+        {isGuestPreview && (
+          <div className="border-b border-[#3F6038]/30 bg-[#B0C9AB]/25 px-4 py-2 text-xs text-[#0E324D] dark:border-[#B0C9AB]/20 dark:bg-[#3F6038]/25 dark:text-neutral-100 lg:px-8">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <span className="font-semibold">Guest Tour · Sample Data</span>
+                {onSwitchGuestPerspective && (
+                  <div className="inline-flex rounded-lg border border-neutral-300 bg-white p-0.5 dark:border-neutral-700 dark:bg-[#151515]">
+                    <button
+                      type="button"
+                      onClick={() => onSwitchGuestPerspective('staff')}
+                      className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+                        guestPerspective === 'staff'
+                          ? 'bg-[#204E72] text-white'
+                          : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
+                      }`}
+                    >
+                      Staff View
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onSwitchGuestPerspective('parent')}
+                      className={`rounded-md px-2.5 py-1 text-[11px] font-semibold transition ${
+                        guestPerspective === 'parent'
+                          ? 'bg-[#204E72] text-white'
+                          : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
+                      }`}
+                    >
+                      Parent View
+                    </button>
+                  </div>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => onExitGuestPreview?.('home')}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-1 text-[11px] font-medium text-neutral-700 hover:bg-neutral-100 dark:border-neutral-700 dark:bg-[#151515] dark:text-neutral-200 dark:hover:bg-neutral-800"
+                >
+                  Exit Tour
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onExitGuestPreview?.('signup')}
+                  className="rounded-lg bg-[#204E72] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#0E324D]"
+                >
+                  Create Workspace
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
         {/* Top Bar */}
         <header className="sticky top-0 z-20 flex items-center justify-between gap-4 border-b border-neutral-200 bg-white/95 px-4 py-3 backdrop-blur dark:border-neutral-800 dark:bg-[#151515]/95 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
@@ -272,6 +345,39 @@ export const AppShell: React.FC<AppShellProps> = ({
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-20 lg:px-8 lg:py-8 lg:pb-10">
           {children}
         </main>
+
+        <div className="hidden lg:block">
+          <EduManFooter
+            screenLinks={[
+              {
+                label: 'Overview',
+                onClick: () => onSelectSection('overview'),
+                active: activeSection === 'overview',
+              },
+              {
+                label: isStaff ? 'Students' : 'Linked Children',
+                onClick: () => onSelectSection('students'),
+                active: activeSection === 'students',
+              },
+              {
+                label: 'Attendance',
+                onClick: () => onSelectSection('attendance'),
+                active: activeSection === 'attendance',
+              },
+              {
+                label: 'Fees',
+                onClick: () => onSelectSection('fees'),
+                active: activeSection === 'fees',
+              },
+              {
+                label: isGuestPreview ? 'Exit Tour' : 'Workspaces',
+                onClick: isGuestPreview ? () => onExitGuestPreview?.('home') : onManageWorkspaces,
+              },
+            ]}
+            ctaLabel={isGuestPreview ? 'Create Real Workspace' : 'Create Workspace'}
+            onCtaClick={isGuestPreview ? () => onExitGuestPreview?.('signup') : onManageWorkspaces}
+          />
+        </div>
 
         {/* Mobile Bottom Quick Bar (<=15% viewport height) */}
         <nav
@@ -355,22 +461,31 @@ export const AppShell: React.FC<AppShellProps> = ({
             </div>
 
             <div className="mt-3 border-t border-neutral-200 pt-3 dark:border-neutral-800">
+              {!isGuestPreview && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onManageWorkspaces();
+                  }}
+                  className="mb-2 flex w-full min-h-[40px] items-center justify-center gap-2 rounded-lg border border-neutral-200 px-3 text-xs font-medium dark:border-neutral-700"
+                >
+                  Switch or Create Workspace
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => {
                   setMobileMenuOpen(false);
-                  onManageWorkspaces();
+                  if (isGuestPreview) {
+                    onExitGuestPreview?.('home');
+                  } else {
+                    void signOut(auth);
+                  }
                 }}
-                className="mb-2 flex w-full min-h-[40px] items-center justify-center gap-2 rounded-lg border border-neutral-200 px-3 text-xs font-medium dark:border-neutral-700"
-              >
-                Switch or Create Workspace
-              </button>
-              <button
-                type="button"
-                onClick={() => void signOut(auth)}
                 className="flex w-full min-h-[40px] items-center justify-center gap-2 rounded-lg border border-red-200 px-3 text-xs font-medium text-red-700 dark:border-red-900/50 dark:text-red-300"
               >
-                Sign Out
+                {isGuestPreview ? 'Exit Guest Tour' : 'Sign Out'}
               </button>
             </div>
           </div>

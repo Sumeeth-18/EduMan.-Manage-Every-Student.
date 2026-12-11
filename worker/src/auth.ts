@@ -14,10 +14,10 @@ export interface VerifiedFirebaseUser {
 }
 
 /**
- * Phase 0 Workers-compatible Firebase ID Token verifier using Web Crypto via `jose`.
- * Enforces signature, issuer, audience, expiry, non-empty subject, and verified email.
+ * Verifies a Firebase ID token signature, issuer, audience, and identity claims,
+ * allowing unverified emails (used for email OTP verification routes before activation).
  */
-export async function verifyFirebaseIdToken(
+export async function verifyFirebaseTokenIdentity(
   token: string,
   firebaseProjectId: string,
 ): Promise<VerifiedFirebaseUser> {
@@ -32,15 +32,30 @@ export async function verifyFirebaseIdToken(
   });
 
   const uid = typeof payload.sub === 'string' ? payload.sub : '';
-  const email = typeof payload.email === 'string' ? payload.email : '';
+  const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '';
   const emailVerified = payload.email_verified === true;
   const name = typeof payload.name === 'string' ? payload.name : undefined;
 
-  if (!uid || !email || !emailVerified) {
-    throw new Error('Token must belong to a verified Firebase user with email.');
+  if (!uid || !email) {
+    throw new Error('Token must belong to a Firebase user with an email address.');
   }
 
   return { uid, email, emailVerified, name };
+}
+
+/**
+ * Workers-compatible Firebase ID Token verifier using Web Crypto via `jose`.
+ * Enforces signature, issuer, audience, expiry, non-empty subject, and verified email.
+ */
+export async function verifyFirebaseIdToken(
+  token: string,
+  firebaseProjectId: string,
+): Promise<VerifiedFirebaseUser> {
+  const user = await verifyFirebaseTokenIdentity(token, firebaseProjectId);
+  if (!user.emailVerified) {
+    throw new Error('Token must belong to a verified Firebase user with email.');
+  }
+  return user;
 }
 
 export function extractBearerToken(request: Request): string | null {

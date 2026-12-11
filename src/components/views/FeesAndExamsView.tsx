@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Download, Printer, X } from 'lucide-react';
+import { Download, Plus, Printer, X } from 'lucide-react';
 import {
   createExamRecord,
   createFeeLedgerRecord,
@@ -50,6 +50,8 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
 
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [feeTab, setFeeTab] = useState<'ledgers' | 'receipts'>('ledgers');
+  const [showDrawer, setShowDrawer] = useState(false);
 
   // Fee ledger form
   const [feeStudentId, setFeeStudentId] = useState('');
@@ -103,6 +105,7 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
           dueDate,
         },
       );
+      setShowDrawer(false);
       await onChanged();
       setFeedback({ type: 'ok', text: 'Fee ledger entry created.' });
     } catch (err) {
@@ -138,7 +141,7 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
       await onChanged();
       setFeedback({
         type: 'ok',
-        text: 'External payment entry recorded and receipt generated.',
+        text: 'Payment entry recorded and receipt generated.',
       });
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Unable to record entry.' });
@@ -196,8 +199,9 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
         },
       );
       setExamTitle('');
+      setShowDrawer(false);
       await onChanged();
-      setFeedback({ type: 'ok', text: 'Exam created in unpublished draft state.' });
+      setFeedback({ type: 'ok', text: 'Exam created in draft state.' });
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Unable to create exam.' });
     } finally {
@@ -241,19 +245,45 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
     }
   };
 
+  const showPrimaryCta =
+    mode === 'fees'
+      ? isStaff && canCollectFees && feeTab === 'ledgers'
+      : isStaff && canManageExams;
+
   return (
-    <div className="space-y-8">
-      <div className="border-b border-neutral-200 pb-4 dark:border-neutral-800">
-        <h1 className="font-serif text-2xl text-[#0E324D] dark:text-white">
-          {mode === 'fees' ? 'Fee Ledgers & External Payment Receipts' : 'Exams & Authorised Results'}
-        </h1>
-        <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-          {mode === 'fees'
-            ? 'EduMan records payments collected externally (cash, UPI, bank transfer, cheque) and never holds or processes money. Fee reminders pause automatically when balance reaches ₹0.'
-            : isStaff
-              ? 'Enter marks in draft mode first. Parents only view exam marks once an authorised staff member publishes the exam.'
-              : 'Published exam results for your verified linked children.'}
-        </p>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-4 dark:border-neutral-800">
+        <div>
+          <h1 className="font-serif text-2xl text-[#0E324D] dark:text-white">
+            {mode === 'fees' ? 'Fees & Receipts' : 'Exams & Results'}
+          </h1>
+          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+            {mode === 'fees'
+              ? 'Track student fee ledgers, record external payments, and print receipts.'
+              : isStaff
+                ? 'Create assessments, enter marks in draft mode, and publish results.'
+                : 'Published exam results for your linked children.'}
+          </p>
+        </div>
+
+        {showPrimaryCta && (
+          <button
+            type="button"
+            onClick={() => setShowDrawer((v) => !v)}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+          >
+            {showDrawer ? (
+              <X className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Plus className="h-4 w-4" aria-hidden="true" />
+            )}
+            {showDrawer
+              ? 'Close Form'
+              : mode === 'fees'
+                ? 'Assign Fee'
+                : 'Create Exam'}
+          </button>
+        )}
       </div>
 
       {feedback && (
@@ -270,13 +300,186 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
       )}
 
       {mode === 'fees' && (
-        <div className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-12">
-            <section
-              className={`rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] ${
-                isStaff && canCollectFees ? 'lg:col-span-8' : 'lg:col-span-12'
+        <div className="space-y-5">
+          <div className="inline-flex rounded-lg border border-neutral-200 bg-white p-1 dark:border-neutral-800 dark:bg-[#171717]">
+            <button
+              type="button"
+              onClick={() => {
+                setFeeTab('ledgers');
+                setShowDrawer(false);
+              }}
+              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                feeTab === 'ledgers'
+                  ? 'bg-[#204E72] text-white'
+                  : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
               }`}
             >
+              Fee Ledgers ({data.feeLedgers.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setFeeTab('receipts');
+                setShowDrawer(false);
+              }}
+              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                feeTab === 'receipts'
+                  ? 'bg-[#204E72] text-white'
+                  : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
+              }`}
+            >
+              Payment Receipts ({data.feePayments.length})
+            </button>
+          </div>
+
+          {showDrawer && isStaff && canCollectFees && feeTab === 'ledgers' && (
+            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
+                Assign Student Fee Ledger
+              </h2>
+              <form onSubmit={(e) => void handleCreateLedger(e)} className="mt-4 grid gap-3 sm:grid-cols-3">
+                <div>
+                  <label htmlFor="fee-stu" className="block text-xs font-medium">
+                    Student *
+                  </label>
+                  <select
+                    id="fee-stu"
+                    required
+                    value={feeStudentId}
+                    onChange={(e) => setFeeStudentId(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                  >
+                    <option value="">Select student...</option>
+                    {data.students.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.fullName} ({s.studentCode})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="fee-batch" className="block text-xs font-medium">
+                    Batch (optional)
+                  </label>
+                  <select
+                    id="fee-batch"
+                    value={feeBatchId}
+                    onChange={(e) => {
+                      setFeeBatchId(e.target.value);
+                      const b = data.batches.find((bat) => bat.id === e.target.value);
+                      if (b && b.defaultFeePaise > 0) {
+                        setBaseRupees(String(b.defaultFeePaise / 100));
+                      }
+                    }}
+                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                  >
+                    <option value="">Custom / Individual fee</option>
+                    {data.batches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name} ({paiseToInr(b.defaultFeePaise)})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label htmlFor="fee-title" className="block text-xs font-medium">
+                    Fee Description *
+                  </label>
+                  <input
+                    id="fee-title"
+                    type="text"
+                    required
+                    maxLength={140}
+                    value={feeTitle}
+                    onChange={(e) => setFeeTitle(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="fee-base" className="block text-xs font-medium">
+                    Base (INR) *
+                  </label>
+                  <input
+                    id="fee-base"
+                    type="text"
+                    required
+                    value={baseRupees}
+                    onChange={(e) => setBaseRupees(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="fee-disc" className="block text-xs font-medium">
+                    Discount (INR)
+                  </label>
+                  <input
+                    id="fee-disc"
+                    type="text"
+                    value={discountRupees}
+                    onChange={(e) => setDiscountRupees(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="fee-schol" className="block text-xs font-medium">
+                    Scholarship (INR)
+                  </label>
+                  <input
+                    id="fee-schol"
+                    type="text"
+                    value={scholarshipRupees}
+                    onChange={(e) => setScholarshipRupees(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="fee-fine" className="block text-xs font-medium">
+                    Fine (INR)
+                  </label>
+                  <input
+                    id="fee-fine"
+                    type="text"
+                    value={fineRupees}
+                    onChange={(e) => setFineRupees(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="fee-due" className="block text-xs font-medium">
+                    Due Date *
+                  </label>
+                  <input
+                    id="fee-due"
+                    type="date"
+                    required
+                    value={dueDate}
+                    onChange={(e) => setDueDate(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                  />
+                </div>
+
+                <div className="flex items-end">
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="w-full min-h-[38px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+                  >
+                    Save Fee Ledger
+                  </button>
+                </div>
+              </form>
+            </section>
+          )}
+
+          {feeTab === 'ledgers' && (
+            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
               <h2 className="text-sm font-semibold">Student Fee Ledgers ({data.feeLedgers.length})</h2>
               {data.feeLedgers.length === 0 ? (
                 <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
@@ -292,7 +495,7 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
                         <th className="py-2 pr-3 font-medium text-right">Net</th>
                         <th className="py-2 pr-3 font-medium text-right">Paid</th>
                         <th className="py-2 pr-3 font-medium text-right">Balance</th>
-                        <th className="py-2 pr-3 font-medium">Status & Reminders</th>
+                        <th className="py-2 pr-3 font-medium">Status</th>
                         {isStaff && canCollectFees && <th className="py-2 text-right font-medium">Action</th>}
                       </tr>
                     </thead>
@@ -319,7 +522,7 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
                           <td className="py-2.5 pr-3">
                             <span className="capitalize font-medium">{l.status}</span>
                             <span className="block text-[11px] text-neutral-500">
-                              {l.remindersPaused ? 'Reminders auto-stopped' : 'Active'}
+                              {l.remindersPaused ? 'Reminders paused' : 'Active'}
                             </span>
                           </td>
                           {isStaff && canCollectFees && (
@@ -344,207 +547,66 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
                 </div>
               )}
             </section>
+          )}
 
-            {isStaff && canCollectFees && (
-              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] lg:col-span-4">
-                <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
-                  Create Fee Ledger
-                </h2>
-                <form onSubmit={(e) => void handleCreateLedger(e)} className="mt-4 space-y-3">
-                  <div>
-                    <label htmlFor="fee-stu" className="block text-xs font-medium">
-                      Student *
-                    </label>
-                    <select
-                      id="fee-stu"
-                      required
-                      value={feeStudentId}
-                      onChange={(e) => setFeeStudentId(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    >
-                      <option value="">Select student...</option>
-                      {data.students.map((s) => (
-                        <option key={s.id} value={s.id}>
-                          {s.fullName} ({s.studentCode})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label htmlFor="fee-batch" className="block text-xs font-medium">
-                      Batch (optional)
-                    </label>
-                    <select
-                      id="fee-batch"
-                      value={feeBatchId}
-                      onChange={(e) => {
-                        setFeeBatchId(e.target.value);
-                        const b = data.batches.find((bat) => bat.id === e.target.value);
-                        if (b && b.defaultFeePaise > 0) {
-                          setBaseRupees(String(b.defaultFeePaise / 100));
-                        }
-                      }}
-                      className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    >
-                      <option value="">Custom / Individual fee</option>
-                      {data.batches.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name} ({paiseToInr(b.defaultFeePaise)})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label htmlFor="fee-title" className="block text-xs font-medium">
-                      Fee Description *
-                    </label>
-                    <input
-                      id="fee-title"
-                      type="text"
-                      required
-                      maxLength={140}
-                      value={feeTitle}
-                      onChange={(e) => setFeeTitle(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <div>
-                      <label htmlFor="fee-base" className="block text-xs font-medium">
-                        Base (INR) *
-                      </label>
-                      <input
-                        id="fee-base"
-                        type="text"
-                        required
-                        value={baseRupees}
-                        onChange={(e) => setBaseRupees(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="fee-disc" className="block text-xs font-medium">
-                        Discount (INR)
-                      </label>
-                      <input
-                        id="fee-disc"
-                        type="text"
-                        value={discountRupees}
-                        onChange={(e) => setDiscountRupees(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="fee-schol" className="block text-xs font-medium">
-                        Scholarship (INR)
-                      </label>
-                      <input
-                        id="fee-schol"
-                        type="text"
-                        value={scholarshipRupees}
-                        onChange={(e) => setScholarshipRupees(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="fee-fine" className="block text-xs font-medium">
-                        Fine (INR)
-                      </label>
-                      <input
-                        id="fee-fine"
-                        type="text"
-                        value={fineRupees}
-                        onChange={(e) => setFineRupees(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="fee-due" className="block text-xs font-medium">
-                      Due Date *
-                    </label>
-                    <input
-                      id="fee-due"
-                      type="date"
-                      required
-                      value={dueDate}
-                      onChange={(e) => setDueDate(e.target.value)}
-                      className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="w-full min-h-[40px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
-                  >
-                    Save Fee Ledger
-                  </button>
-                </form>
-              </section>
-            )}
-          </div>
-
-          <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-            <h2 className="text-sm font-semibold">
-              External Payment Receipts & Adjustments ({data.feePayments.length})
-            </h2>
-            {data.feePayments.length === 0 ? (
-              <p className="py-6 text-xs text-neutral-500 dark:text-neutral-400">
-                No external payment receipts recorded yet.
-              </p>
-            ) : (
-              <div className="mt-3 overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-neutral-200 text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
-                      <th className="py-2 pr-3 font-medium">Receipt</th>
-                      <th className="py-2 pr-3 font-medium">Date</th>
-                      <th className="py-2 pr-3 font-medium">Student</th>
-                      <th className="py-2 pr-3 font-medium">Type & Method</th>
-                      <th className="py-2 pr-3 font-medium text-right">Amount</th>
-                      <th className="py-2 text-right font-medium">Receipt</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
-                    {data.feePayments.map((p) => (
-                      <tr key={p.id}>
-                        <td className="py-2.5 pr-3 font-mono text-[#204E72] dark:text-[#B3CCE0]">
-                          {p.receiptNumber}
-                        </td>
-                        <td className="py-2.5 pr-3 font-mono tabular-nums">{p.paidDate}</td>
-                        <td className="py-2.5 pr-3 font-medium">{p.studentName}</td>
-                        <td className="py-2.5 pr-3 uppercase">
-                          {p.entryType} · {p.method.replace('_', ' ')}
-                        </td>
-                        <td className="py-2.5 pr-3 text-right font-mono tabular-nums">
-                          {paiseToInr(p.amountPaise)}
-                        </td>
-                        <td className="py-2.5 text-right">
-                          <button
-                            type="button"
-                            onClick={() => setReceiptModal(p)}
-                            className="text-xs font-medium text-[#204E72] hover:underline dark:text-[#B3CCE0]"
-                          >
-                            View / Print
-                          </button>
-                        </td>
+          {feeTab === 'receipts' && (
+            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="text-sm font-semibold">
+                Payment Receipts & Adjustments ({data.feePayments.length})
+              </h2>
+              {data.feePayments.length === 0 ? (
+                <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+                  No payment receipts recorded yet.
+                </p>
+              ) : (
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-neutral-200 text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+                        <th className="py-2 pr-3 font-medium">Receipt</th>
+                        <th className="py-2 pr-3 font-medium">Date</th>
+                        <th className="py-2 pr-3 font-medium">Student</th>
+                        <th className="py-2 pr-3 font-medium">Type & Method</th>
+                        <th className="py-2 pr-3 font-medium text-right">Amount</th>
+                        <th className="py-2 text-right font-medium">Receipt</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
+                    </thead>
+                    <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
+                      {data.feePayments.map((p) => (
+                        <tr key={p.id}>
+                          <td className="py-2.5 pr-3 font-mono text-[#204E72] dark:text-[#B3CCE0]">
+                            {p.receiptNumber}
+                          </td>
+                          <td className="py-2.5 pr-3 font-mono tabular-nums">{p.paidDate}</td>
+                          <td className="py-2.5 pr-3 font-medium">{p.studentName}</td>
+                          <td className="py-2.5 pr-3 uppercase">
+                            {p.entryType} · {p.method.replace('_', ' ')}
+                          </td>
+                          <td className="py-2.5 pr-3 text-right font-mono tabular-nums">
+                            {paiseToInr(p.amountPaise)}
+                          </td>
+                          <td className="py-2.5 text-right">
+                            <button
+                              type="button"
+                              onClick={() => setReceiptModal(p)}
+                              className="text-xs font-medium text-[#204E72] hover:underline dark:text-[#B3CCE0]"
+                            >
+                              View / Print
+                            </button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          )}
         </div>
       )}
 
       {mode === 'exams' && (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {!isStaff ? (
             <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
               <h2 className="text-sm font-semibold">
@@ -582,16 +644,99 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
               )}
             </section>
           ) : (
-            <div className="grid gap-6 lg:grid-cols-12">
-              <section
-                className={`rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] ${
-                  canManageExams ? 'lg:col-span-7' : 'lg:col-span-12'
-                }`}
-              >
+            <>
+              {showDrawer && canManageExams && (
+                <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
+                  <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
+                    Create Exam
+                  </h2>
+                  <form onSubmit={(e) => void handleCreateExam(e)} className="mt-4 grid gap-3 sm:grid-cols-3">
+                    <input
+                      type="text"
+                      required
+                      placeholder="Exam Title (e.g. Unit Test 1) *"
+                      value={examTitle}
+                      onChange={(e) => setExamTitle(e.target.value)}
+                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                    />
+                    <select
+                      required
+                      value={examBatchId}
+                      onChange={(e) => setExamBatchId(e.target.value)}
+                      aria-label="Exam batch"
+                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                    >
+                      <option value="">Select batch...</option>
+                      {data.batches.map((b) => (
+                        <option key={b.id} value={b.id}>
+                          {b.name} ({b.subject})
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      placeholder="Subject (optional)"
+                      value={examSubject}
+                      onChange={(e) => setExamSubject(e.target.value)}
+                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                    />
+                    <div>
+                      <label htmlFor="ex-date" className="block text-[11px] text-neutral-500">
+                        Date
+                      </label>
+                      <input
+                        id="ex-date"
+                        type="date"
+                        required
+                        value={examDate}
+                        onChange={(e) => setExamDate(e.target.value)}
+                        className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="ex-max" className="block text-[11px] text-neutral-500">
+                        Max Marks
+                      </label>
+                      <input
+                        id="ex-max"
+                        type="number"
+                        min={1}
+                        value={maxMarks}
+                        onChange={(e) => setMaxMarks(Number(e.target.value))}
+                        className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                      />
+                    </div>
+                    <div>
+                      <label htmlFor="ex-pass" className="block text-[11px] text-neutral-500">
+                        Pass Marks
+                      </label>
+                      <input
+                        id="ex-pass"
+                        type="number"
+                        min={0}
+                        value={passMarks}
+                        onChange={(e) => setPassMarks(Number(e.target.value))}
+                        className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-2.5 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                      />
+                    </div>
+                    <div className="sm:col-span-3">
+                      <button
+                        type="submit"
+                        disabled={busy}
+                        className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+                      >
+                        Save Exam Draft
+                      </button>
+                    </div>
+                  </form>
+                </section>
+              )}
+
+              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
                 <h2 className="text-sm font-semibold">Exams & Result Publication ({data.exams.length})</h2>
                 {data.exams.length === 0 ? (
-                  <p className="py-6 text-xs text-neutral-500 dark:text-neutral-400">
-                    No exams configured yet.
+                  <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+                    No exams configured yet. Click Create Exam above to add one.
                   </p>
                 ) : (
                   <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
@@ -691,92 +836,7 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
                   </div>
                 )}
               </section>
-
-              {canManageExams && (
-                <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] lg:col-span-5">
-                  <h2 className="text-sm font-semibold">Create Exam</h2>
-                  <form onSubmit={(e) => void handleCreateExam(e)} className="mt-4 space-y-3">
-                    <input
-                      type="text"
-                      required
-                      placeholder="Exam Title (e.g. Unit Test 1) *"
-                      value={examTitle}
-                      onChange={(e) => setExamTitle(e.target.value)}
-                      className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                    <select
-                      required
-                      value={examBatchId}
-                      onChange={(e) => setExamBatchId(e.target.value)}
-                      aria-label="Exam batch"
-                      className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    >
-                      <option value="">Select batch...</option>
-                      {data.batches.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name} ({b.subject})
-                        </option>
-                      ))}
-                    </select>
-                    <input
-                      type="text"
-                      placeholder="Subject (defaults to batch subject)"
-                      value={examSubject}
-                      onChange={(e) => setExamSubject(e.target.value)}
-                      className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                    <div className="grid grid-cols-3 gap-2">
-                      <div>
-                        <label htmlFor="ex-date" className="block text-[11px] text-neutral-500">
-                          Date
-                        </label>
-                        <input
-                          id="ex-date"
-                          type="date"
-                          required
-                          value={examDate}
-                          onChange={(e) => setExamDate(e.target.value)}
-                          className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-2 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor="ex-max" className="block text-[11px] text-neutral-500">
-                          Max Marks
-                        </label>
-                        <input
-                          id="ex-max"
-                          type="number"
-                          min={1}
-                          value={maxMarks}
-                          onChange={(e) => setMaxMarks(Number(e.target.value))}
-                          className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-2 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor="ex-pass" className="block text-[11px] text-neutral-500">
-                          Pass Marks
-                        </label>
-                        <input
-                          id="ex-pass"
-                          type="number"
-                          min={0}
-                          value={passMarks}
-                          onChange={(e) => setPassMarks(Number(e.target.value))}
-                          className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-2 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                        />
-                      </div>
-                    </div>
-                    <button
-                      type="submit"
-                      disabled={busy}
-                      className="w-full min-h-[40px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
-                    >
-                      Create Exam
-                    </button>
-                  </form>
-                </section>
-              )}
-            </div>
+            </>
           )}
         </div>
       )}
@@ -831,7 +891,7 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
                 </div>
                 <div>
                   <label htmlFor="pay-method" className="block text-xs font-medium">
-                    External Method
+                    Payment Method
                   </label>
                   <select
                     id="pay-method"
@@ -879,7 +939,7 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
 
               <input
                 type="text"
-                placeholder="External UPI Ref / Cheque No / Cash Voucher"
+                placeholder="UPI Ref / Cheque No / Cash Voucher"
                 value={payRef}
                 onChange={(e) => setPayRef(e.target.value)}
                 className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
@@ -890,7 +950,7 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
                   type="text"
                   required
                   minLength={3}
-                  placeholder="Required audit reason for correction/void/refund *"
+                  placeholder="Required audit reason *"
                   value={payReason}
                   onChange={(e) => setPayReason(e.target.value)}
                   className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
@@ -902,7 +962,7 @@ export const FeesAndExamsView: React.FC<FeesExamsProps> = ({
                 disabled={busy}
                 className="w-full min-h-[40px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
               >
-                {busy ? 'Saving...' : 'Save External Entry & Generate Receipt'}
+                {busy ? 'Saving...' : 'Save Entry & Generate Receipt'}
               </button>
             </form>
           </div>

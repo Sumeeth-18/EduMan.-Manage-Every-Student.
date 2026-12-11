@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { Plus, X } from 'lucide-react';
 import {
   createEnquiryRecord,
   createStudentRecord,
@@ -30,6 +31,8 @@ interface StudentsViewProps {
   onChanged: () => Promise<void>;
 }
 
+type StudentTab = 'roster' | 'enquiries' | 'corrections';
+
 const ALL_PARENT_SCOPES: { id: ParentAccessScope; label: string }[] = [
   { id: 'attendance', label: 'Finalized Attendance' },
   { id: 'fees', label: 'Fee Ledgers & Receipts' },
@@ -55,6 +58,8 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
 
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [studentTab, setStudentTab] = useState<StudentTab>('roster');
+  const [showDrawer, setShowDrawer] = useState(false);
 
   // Student form state
   const [studentCode, setStudentCode] = useState('');
@@ -77,7 +82,9 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
   const [linkParentUid, setLinkParentUid] = useState('');
   const [relationship, setRelationship] = useState<'mother' | 'father' | 'guardian'>('mother');
   const [dpdpConsentCaptured, setDpdpConsentCaptured] = useState(false);
-  const [dpdpConsentMethod, setDpdpConsentMethod] = useState('Signed admission & DPDP guardian consent form');
+  const [dpdpConsentMethod, setDpdpConsentMethod] = useState(
+    'Signed admission & guardian consent form',
+  );
   const [linkScopes, setLinkScopes] = useState<ParentAccessScope[]>([
     'attendance',
     'fees',
@@ -120,8 +127,9 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
       setGuardianName('');
       setGuardianContact('');
       setStudentNotes('');
+      setShowDrawer(false);
       await onChanged();
-      setFeedback({ type: 'ok', text: 'Student profile saved to Firestore.' });
+      setFeedback({ type: 'ok', text: 'Student profile saved.' });
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Failed to save student.' });
     } finally {
@@ -146,6 +154,7 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
       setEnqPhone('');
       setEnqCourse('');
       setEnqNotes('');
+      setShowDrawer(false);
       await onChanged();
       setFeedback({ type: 'ok', text: 'Admissions enquiry logged.' });
     } catch (err) {
@@ -178,6 +187,7 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
         },
       );
       setDpdpConsentCaptured(false);
+      setShowDrawer(false);
       await onChanged();
       setFeedback({
         type: 'ok',
@@ -235,6 +245,7 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
       );
       setCorrValue('');
       setCorrReason('');
+      setShowDrawer(false);
       await onChanged();
       setFeedback({ type: 'ok', text: 'Profile correction request submitted for staff review.' });
     } catch (err) {
@@ -254,23 +265,64 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
     );
   });
 
+  const primaryCtaLabel =
+    mode === 'parents'
+      ? showDrawer
+        ? 'Close Form'
+        : 'Link Parent'
+      : !isStaff
+        ? showDrawer
+          ? 'Close Form'
+          : 'Request Update'
+        : studentTab === 'enquiries'
+          ? showDrawer
+            ? 'Close Form'
+            : 'Log Enquiry'
+          : showDrawer
+            ? 'Close Form'
+            : 'Add Student';
+
+  const canShowPrimaryCta =
+    mode === 'parents'
+      ? isStaff && canManageParentLinks
+      : !isStaff
+        ? data.students.length > 0
+        : canWriteStudents && studentTab !== 'corrections';
+
   return (
-    <div className="space-y-8">
-      <div className="border-b border-neutral-200 pb-4 dark:border-neutral-800">
-        <h1 className="font-serif text-2xl text-[#0E324D] dark:text-white">
-          {mode === 'parents'
-            ? 'Parent–Student Links & Guardian Consent'
-            : isStaff
-              ? 'Students & Admissions Enquiries'
-              : 'Linked Children & Correction Requests'}
-        </h1>
-        <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-          {mode === 'parents'
-            ? 'First-class guardian links with staff verification, DPDP Act 2023 consent capture, scope control, and instant revocation.'
-            : isStaff
-              ? 'Students do not receive individual logins. Only authorised staff create or modify official student profiles.'
-              : 'View your verified linked children. Request profile updates below for staff review.'}
-        </p>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-4 dark:border-neutral-800">
+        <div>
+          <h1 className="font-serif text-2xl text-[#0E324D] dark:text-white">
+            {mode === 'parents'
+              ? 'Guardian Links'
+              : isStaff
+                ? 'Students & Admissions'
+                : 'Linked Children'}
+          </h1>
+          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+            {mode === 'parents'
+              ? 'Link verified parent accounts to students with consent and scope control.'
+              : isStaff
+                ? 'Manage enrolled students, enquiries, and profile update requests.'
+                : 'View your linked children and submit update requests for staff review.'}
+          </p>
+        </div>
+
+        {canShowPrimaryCta && (
+          <button
+            type="button"
+            onClick={() => setShowDrawer((v) => !v)}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+          >
+            {showDrawer ? (
+              <X className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Plus className="h-4 w-4" aria-hidden="true" />
+            )}
+            {primaryCtaLabel}
+          </button>
+        )}
       </div>
 
       {feedback && (
@@ -287,197 +339,207 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
       )}
 
       {mode === 'students' && (
-        <>
-          <div className="grid gap-6 lg:grid-cols-12">
-            {/* Student List */}
-            <section
-              className={`rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] ${
-                isStaff && canWriteStudents ? 'lg:col-span-7' : 'lg:col-span-12'
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-3 dark:border-neutral-800">
-                <h2 className="text-sm font-semibold">
-                  {isStaff ? `Student Roster (${filteredStudents.length})` : `Linked Children (${filteredStudents.length})`}
-                </h2>
-                <input
-                  type="search"
-                  value={searchFilter}
-                  onChange={(e) => setSearchFilter(e.target.value)}
-                  placeholder="Filter by name, code, or batch"
-                  aria-label="Filter students"
-                  className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111] sm:w-56"
-                />
-              </div>
+        <div className="space-y-5">
+          {isStaff && (
+            <div className="inline-flex rounded-lg border border-neutral-200 bg-white p-1 dark:border-neutral-800 dark:bg-[#171717]">
+              {(
+                [
+                  { id: 'roster', label: `Roster (${data.students.length})` },
+                  { id: 'enquiries', label: `Enquiries (${data.enquiries.length})` },
+                  { id: 'corrections', label: `Corrections (${data.profileCorrections.length})` },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => {
+                    setStudentTab(t.id);
+                    setShowDrawer(false);
+                  }}
+                  className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                    studentTab === t.id
+                      ? 'bg-[#204E72] text-white'
+                      : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
+                  }`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          )}
 
-              {filteredStudents.length === 0 ? (
-                <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
-                  {isStaff
-                    ? 'No students enrolled yet. Add your first student using the enrollment form.'
-                    : 'No verified linked children found for your account in this institute yet.'}
-                </p>
-              ) : (
-                <div className="mt-3 overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-neutral-200 text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
-                        <th className="py-2.5 pr-3 font-medium">Code</th>
-                        <th className="py-2.5 pr-3 font-medium">Student Name</th>
-                        <th className="py-2.5 pr-3 font-medium">Batches</th>
-                        <th className="py-2.5 pr-3 font-medium">Guardian</th>
-                        <th className="py-2.5 font-medium text-right">Linked Parents</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
-                      {filteredStudents.map((stu: Student) => (
-                        <tr key={stu.id} className="hover:bg-neutral-50 dark:hover:bg-neutral-800/40">
-                          <td className="py-3 pr-3 font-mono font-medium text-[#204E72] dark:text-[#B3CCE0]">
-                            {stu.studentCode}
-                          </td>
-                          <td className="py-3 pr-3 font-medium text-neutral-900 dark:text-neutral-100">
-                            {stu.fullName}
-                          </td>
-                          <td className="py-3 pr-3 text-neutral-600 dark:text-neutral-300">
-                            {stu.batchNames.length > 0 ? stu.batchNames.join(', ') : 'Unassigned'}
-                          </td>
-                          <td className="py-3 pr-3 text-neutral-600 dark:text-neutral-300">
-                            {stu.guardianName || '—'}
-                          </td>
-                          <td className="py-3 text-right font-mono tabular-nums text-neutral-600 dark:text-neutral-300">
-                            {stu.linkedParentUids.length}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+          {/* Toggleable Creation / Request Panels */}
+          {showDrawer && isStaff && canWriteStudents && studentTab === 'roster' && (
+            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
+                Enroll New Student
+              </h2>
+              <form onSubmit={(e) => void handleCreateStudent(e)} className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="stu-code" className="block text-xs font-medium">
+                    Student Code *
+                  </label>
+                  <input
+                    id="stu-code"
+                    type="text"
+                    required
+                    maxLength={40}
+                    value={studentCode}
+                    onChange={(e) => setStudentCode(e.target.value.toUpperCase())}
+                    placeholder="STU-2026-01"
+                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs uppercase focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111]"
+                  />
                 </div>
-              )}
-            </section>
-
-            {/* Staff Add Student Form */}
-            {isStaff && canWriteStudents && (
-              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] lg:col-span-5">
-                <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
-                  Enroll New Student
-                </h2>
-                <form onSubmit={(e) => void handleCreateStudent(e)} className="mt-4 space-y-3">
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="stu-code" className="block text-xs font-medium">
-                        Student Code *
-                      </label>
-                      <input
-                        id="stu-code"
-                        type="text"
-                        required
-                        maxLength={40}
-                        value={studentCode}
-                        onChange={(e) => setStudentCode(e.target.value.toUpperCase())}
-                        placeholder="STU-2026-01"
-                        className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs uppercase focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111]"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="stu-batch" className="block text-xs font-medium">
-                        Assign Batch
-                      </label>
-                      <select
-                        id="stu-batch"
-                        value={selectedBatchId}
-                        onChange={(e) => setSelectedBatchId(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111]"
-                      >
-                        <option value="">No batch yet</option>
-                        {data.batches.map((b) => (
-                          <option key={b.id} value={b.id}>
-                            {b.name} ({b.subject})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="stu-name" className="block text-xs font-medium">
-                      Full Name *
-                    </label>
-                    <input
-                      id="stu-name"
-                      type="text"
-                      required
-                      maxLength={120}
-                      value={fullName}
-                      onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Student full name"
-                      className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                  </div>
-
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <div>
-                      <label htmlFor="stu-gname" className="block text-xs font-medium">
-                        Primary Guardian Name
-                      </label>
-                      <input
-                        id="stu-gname"
-                        type="text"
-                        maxLength={120}
-                        value={guardianName}
-                        onChange={(e) => setGuardianName(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111]"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor="stu-gcontact" className="block text-xs font-medium">
-                        Guardian Phone / Email
-                      </label>
-                      <input
-                        id="stu-gcontact"
-                        type="text"
-                        maxLength={200}
-                        value={guardianContact}
-                        onChange={(e) => setGuardianContact(e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111]"
-                      />
-                    </div>
-                  </div>
-
-                  <div>
-                    <label htmlFor="stu-notes" className="block text-xs font-medium">
-                      Operational Notes
-                    </label>
-                    <textarea
-                      id="stu-notes"
-                      rows={2}
-                      maxLength={500}
-                      value={studentNotes}
-                      onChange={(e) => setStudentNotes(e.target.value)}
-                      placeholder="Minimum operational notes only"
-                      className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                  </div>
-
+                <div>
+                  <label htmlFor="stu-batch" className="block text-xs font-medium">
+                    Assign Batch
+                  </label>
+                  <select
+                    id="stu-batch"
+                    value={selectedBatchId}
+                    onChange={(e) => setSelectedBatchId(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111]"
+                  >
+                    <option value="">No batch yet</option>
+                    {data.batches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name} ({b.subject})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="stu-name" className="block text-xs font-medium">
+                    Full Name *
+                  </label>
+                  <input
+                    id="stu-name"
+                    type="text"
+                    required
+                    maxLength={120}
+                    value={fullName}
+                    onChange={(e) => setFullName(e.target.value)}
+                    placeholder="Student full name"
+                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111]"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="stu-gname" className="block text-xs font-medium">
+                    Primary Guardian Name
+                  </label>
+                  <input
+                    id="stu-gname"
+                    type="text"
+                    maxLength={120}
+                    value={guardianName}
+                    onChange={(e) => setGuardianName(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111]"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="stu-gcontact" className="block text-xs font-medium">
+                    Guardian Phone / Email
+                  </label>
+                  <input
+                    id="stu-gcontact"
+                    type="text"
+                    maxLength={200}
+                    value={guardianContact}
+                    onChange={(e) => setGuardianContact(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111]"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label htmlFor="stu-notes" className="block text-xs font-medium">
+                    Operational Notes
+                  </label>
+                  <input
+                    id="stu-notes"
+                    type="text"
+                    maxLength={500}
+                    value={studentNotes}
+                    onChange={(e) => setStudentNotes(e.target.value)}
+                    placeholder="Optional short notes"
+                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111]"
+                  />
+                </div>
+                <div className="sm:col-span-2">
                   <button
                     type="submit"
                     disabled={busy}
-                    className="w-full min-h-[40px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D] disabled:opacity-50"
+                    className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0E324D] disabled:opacity-50"
                   >
                     {busy ? 'Saving...' : 'Save Student Profile'}
                   </button>
-                </form>
-              </section>
-            )}
-          </div>
+                </div>
+              </form>
+            </section>
+          )}
 
-          {/* Parent Profile Correction Request OR Staff Enquiries & Correction Review */}
-          {!isStaff && data.students.length > 0 && (
-            <section className="rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-[#171717]">
+          {showDrawer && isStaff && canWriteStudents && studentTab === 'enquiries' && (
+            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
               <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
-                Request Student Profile Correction
+                Log Admissions Enquiry
               </h2>
-              <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                Parents cannot directly overwrite official student profiles. Submit a correction request for authorised staff review.
-              </p>
-              <form onSubmit={(e) => void handleSubmitCorrection(e)} className="mt-4 grid gap-4 sm:grid-cols-4">
+              <form onSubmit={(e) => void handleCreateEnquiry(e)} className="mt-4 grid gap-3 sm:grid-cols-2">
+                <input
+                  type="text"
+                  required
+                  placeholder="Prospective Student Name *"
+                  value={enqStudent}
+                  onChange={(e) => setEnqStudent(e.target.value)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="Parent / Guardian *"
+                  value={enqParent}
+                  onChange={(e) => setEnqParent(e.target.value)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                />
+                <input
+                  type="tel"
+                  required
+                  placeholder="Phone *"
+                  value={enqPhone}
+                  onChange={(e) => setEnqPhone(e.target.value)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="Interested Course / Class *"
+                  value={enqCourse}
+                  onChange={(e) => setEnqCourse(e.target.value)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                />
+                <input
+                  type="text"
+                  placeholder="Follow-up notes"
+                  value={enqNotes}
+                  onChange={(e) => setEnqNotes(e.target.value)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111] sm:col-span-2"
+                />
+                <div className="sm:col-span-2">
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+                  >
+                    {busy ? 'Saving...' : 'Save Enquiry'}
+                  </button>
+                </div>
+              </form>
+            </section>
+          )}
+
+          {showDrawer && !isStaff && data.students.length > 0 && (
+            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
+                Request Profile Update
+              </h2>
+              <form onSubmit={(e) => void handleSubmitCorrection(e)} className="mt-4 grid gap-3 sm:grid-cols-4">
                 <select
                   value={corrStudentId || data.students[0]?.id}
                   onChange={(e) => setCorrStudentId(e.target.value)}
@@ -518,7 +580,7 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
                   <button
                     type="submit"
                     disabled={busy}
-                    className="min-h-[40px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+                    className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
                   >
                     Submit Correction Request
                   </button>
@@ -527,180 +589,313 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
             </section>
           )}
 
-          {isStaff && (
-            <div className="grid gap-6 lg:grid-cols-12">
-              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] lg:col-span-7">
-                <h2 className="text-sm font-semibold">
-                  Admissions Enquiries ({data.enquiries.length})
-                </h2>
-                {data.enquiries.length === 0 ? (
-                  <p className="py-6 text-xs text-neutral-500 dark:text-neutral-400">
-                    No walk-in or phone enquiries recorded yet.
-                  </p>
-                ) : (
-                  <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
-                    {data.enquiries.map((enq: Enquiry) => (
-                      <div key={enq.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                        <div>
-                          <p className="text-xs font-semibold">
-                            {enq.studentName} · Guardian: {enq.parentName}
-                          </p>
-                          <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                            {enq.phone} · Course: {enq.interestedCourse}
-                          </p>
-                        </div>
-                        {canWriteStudents && (
-                          <select
-                            aria-label={`Update enquiry status for ${enq.studentName}`}
-                            value={enq.status}
-                            onChange={(e) => {
-                              void updateEnquiryStatus(
-                                data.institute.id,
-                                enq.id,
-                                e.target.value as Enquiry['status'],
-                              ).then(onChanged);
-                            }}
-                            className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                          >
-                            <option value="new">New</option>
-                            <option value="contacted">Contacted</option>
-                            <option value="enrolled">Enrolled</option>
-                            <option value="closed">Closed</option>
-                          </select>
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </section>
-
-              {canWriteStudents && (
-                <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] lg:col-span-5">
-                  <h2 className="text-sm font-semibold">Log Admissions Enquiry</h2>
-                  <form onSubmit={(e) => void handleCreateEnquiry(e)} className="mt-4 space-y-3">
-                    <input
-                      type="text"
-                      required
-                      placeholder="Prospective Student Name *"
-                      value={enqStudent}
-                      onChange={(e) => setEnqStudent(e.target.value)}
-                      className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <input
-                        type="text"
-                        required
-                        placeholder="Parent / Guardian *"
-                        value={enqParent}
-                        onChange={(e) => setEnqParent(e.target.value)}
-                        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                      />
-                      <input
-                        type="tel"
-                        required
-                        placeholder="Phone *"
-                        value={enqPhone}
-                        onChange={(e) => setEnqPhone(e.target.value)}
-                        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                      />
-                    </div>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Interested Course / Class *"
-                      value={enqCourse}
-                      onChange={(e) => setEnqCourse(e.target.value)}
-                      className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                    <input
-                      type="text"
-                      placeholder="Follow-up notes"
-                      value={enqNotes}
-                      onChange={(e) => setEnqNotes(e.target.value)}
-                      className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                    <button
-                      type="submit"
-                      disabled={busy}
-                      className="w-full min-h-[40px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
-                    >
-                      Save Enquiry
-                    </button>
-                  </form>
-                </section>
-              )}
-            </div>
-          )}
-
-          {data.profileCorrections.length > 0 && (
+          {/* Roster Tab (or Parent view) */}
+          {(!isStaff || studentTab === 'roster') && (
             <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-              <h2 className="text-sm font-semibold">
-                Parent Profile Correction Requests ({data.profileCorrections.length})
-              </h2>
-              <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
-                {data.profileCorrections.map((req) => (
-                  <div key={req.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                    <div>
-                      <p className="text-xs font-semibold">
-                        {req.studentName} · {req.fieldLabel} → {req.proposedValue}
-                      </p>
-                      <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                        Reason: {req.reason} · Status: {req.status}
-                      </p>
-                    </div>
-                    {isStaff && canWriteStudents && req.status === 'pending' && (
-                      <div className="flex gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void reviewProfileCorrectionRequest(
-                              data.institute.id,
-                              req,
-                              { uid: actorUid, name: actorName, role: roleName },
-                              'approved',
-                            ).then(onChanged);
-                          }}
-                          className="rounded-lg bg-[#3F6038] px-3 py-1.5 text-xs font-medium text-white"
-                        >
-                          Approve
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            void reviewProfileCorrectionRequest(
-                              data.institute.id,
-                              req,
-                              { uid: actorUid, name: actorName, role: roleName },
-                              'rejected',
-                            ).then(onChanged);
-                          }}
-                          className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium dark:border-neutral-700"
-                        >
-                          Reject
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                ))}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-200 pb-3 dark:border-neutral-800">
+                <h2 className="text-sm font-semibold">
+                  {isStaff ? `Student Roster (${filteredStudents.length})` : `Linked Children (${filteredStudents.length})`}
+                </h2>
+                <input
+                  type="search"
+                  value={searchFilter}
+                  onChange={(e) => setSearchFilter(e.target.value)}
+                  placeholder="Filter by name, code, or batch"
+                  aria-label="Filter students"
+                  className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111] sm:w-56"
+                />
               </div>
+
+              {filteredStudents.length === 0 ? (
+                <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+                  {isStaff
+                    ? 'No students enrolled yet. Click Add Student above to enroll your first student.'
+                    : 'No verified linked children found for your account in this institute yet.'}
+                </p>
+              ) : (
+                <div className="mt-3 overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-neutral-200 text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+                        <th className="py-2.5 pr-3 font-medium">Code</th>
+                        <th className="py-2.5 pr-3 font-medium">Student Name</th>
+                        <th className="py-2.5 pr-3 font-medium">Batches</th>
+                        <th className="py-2.5 pr-3 font-medium">Guardian</th>
+                        <th className="py-2.5 font-medium text-right">Linked Parents</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
+                      {filteredStudents.map((stu: Student) => (
+                        <tr key={stu.id} className="hover:bg-neutral-50 dark:hover:bg-neutral-800/40">
+                          <td className="py-3 pr-3 font-mono font-medium text-[#204E72] dark:text-[#B3CCE0]">
+                            {stu.studentCode}
+                          </td>
+                          <td className="py-3 pr-3 font-medium text-neutral-900 dark:text-neutral-100">
+                            {stu.fullName}
+                          </td>
+                          <td className="py-3 pr-3 text-neutral-600 dark:text-neutral-300">
+                            {stu.batchNames.length > 0 ? stu.batchNames.join(', ') : 'Unassigned'}
+                          </td>
+                          <td className="py-3 pr-3 text-neutral-600 dark:text-neutral-300">
+                            {stu.guardianName || '—'}
+                          </td>
+                          <td className="py-3 text-right font-mono tabular-nums text-neutral-600 dark:text-neutral-300">
+                            {stu.linkedParentUids.length}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
             </section>
           )}
-        </>
+
+          {/* Enquiries Tab */}
+          {isStaff && studentTab === 'enquiries' && (
+            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="text-sm font-semibold">
+                Admissions Enquiries ({data.enquiries.length})
+              </h2>
+              {data.enquiries.length === 0 ? (
+                <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+                  No enquiries recorded yet. Click Log Enquiry above to add one.
+                </p>
+              ) : (
+                <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
+                  {data.enquiries.map((enq: Enquiry) => (
+                    <div key={enq.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                      <div>
+                        <p className="text-xs font-semibold">
+                          {enq.studentName} · Guardian: {enq.parentName}
+                        </p>
+                        <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                          {enq.phone} · Course: {enq.interestedCourse}
+                        </p>
+                      </div>
+                      {canWriteStudents && (
+                        <select
+                          aria-label={`Update enquiry status for ${enq.studentName}`}
+                          value={enq.status}
+                          onChange={(e) => {
+                            void updateEnquiryStatus(
+                              data.institute.id,
+                              enq.id,
+                              e.target.value as Enquiry['status'],
+                            ).then(onChanged);
+                          }}
+                          className="rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                        >
+                          <option value="new">New</option>
+                          <option value="contacted">Contacted</option>
+                          <option value="enrolled">Enrolled</option>
+                          <option value="closed">Closed</option>
+                        </select>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* Corrections Tab (Staff) or Submitted Corrections (Parent) */}
+          {((isStaff && studentTab === 'corrections') || (!isStaff && data.profileCorrections.length > 0)) && (
+            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="text-sm font-semibold">
+                Profile Correction Requests ({data.profileCorrections.length})
+              </h2>
+              {data.profileCorrections.length === 0 ? (
+                <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+                  No profile correction requests pending.
+                </p>
+              ) : (
+                <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
+                  {data.profileCorrections.map((req) => (
+                    <div key={req.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                      <div>
+                        <p className="text-xs font-semibold">
+                          {req.studentName} · {req.fieldLabel} → {req.proposedValue}
+                        </p>
+                        <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                          Reason: {req.reason} · Status: {req.status}
+                        </p>
+                      </div>
+                      {isStaff && canWriteStudents && req.status === 'pending' && (
+                        <div className="flex gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void reviewProfileCorrectionRequest(
+                                data.institute.id,
+                                req,
+                                { uid: actorUid, name: actorName, role: roleName },
+                                'approved',
+                              ).then(onChanged);
+                            }}
+                            className="rounded-lg bg-[#3F6038] px-3 py-1.5 text-xs font-medium text-white"
+                          >
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void reviewProfileCorrectionRequest(
+                                data.institute.id,
+                                req,
+                                { uid: actorUid, name: actorName, role: roleName },
+                                'rejected',
+                              ).then(onChanged);
+                            }}
+                            className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-medium dark:border-neutral-700"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+        </div>
       )}
 
       {mode === 'parents' && (
-        <div className="grid gap-6 lg:grid-cols-12">
-          <section
-            className={`rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] ${
-              isStaff && canManageParentLinks ? 'lg:col-span-7' : 'lg:col-span-12'
-            }`}
-          >
+        <div className="space-y-5">
+          {showDrawer && isStaff && canManageParentLinks && (
+            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
+                Verify & Link Parent to Student
+              </h2>
+              <form onSubmit={(e) => void handleCreateParentLink(e)} className="mt-4 space-y-3.5">
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <div>
+                    <label htmlFor="lnk-student" className="block text-xs font-medium">
+                      Student *
+                    </label>
+                    <select
+                      id="lnk-student"
+                      required
+                      value={linkStudentId}
+                      onChange={(e) => setLinkStudentId(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                    >
+                      <option value="">Select student...</option>
+                      {data.students.map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.fullName} ({s.studentCode})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="lnk-parent" className="block text-xs font-medium">
+                      Parent Account *
+                    </label>
+                    <select
+                      id="lnk-parent"
+                      required
+                      value={linkParentUid}
+                      onChange={(e) => setLinkParentUid(e.target.value)}
+                      className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                    >
+                      <option value="">Select active parent...</option>
+                      {parentMembers.map((p) => (
+                        <option key={p.uid} value={p.uid}>
+                          {p.displayName} ({p.email})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div>
+                    <label htmlFor="lnk-rel" className="block text-xs font-medium">
+                      Relationship *
+                    </label>
+                    <select
+                      id="lnk-rel"
+                      value={relationship}
+                      onChange={(e) =>
+                        setRelationship(e.target.value as 'mother' | 'father' | 'guardian')
+                      }
+                      className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                    >
+                      <option value="mother">Mother</option>
+                      <option value="father">Father</option>
+                      <option value="guardian">Legal Guardian</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <span className="block text-xs font-medium">Permitted Visibility Scope</span>
+                  <div className="mt-2 flex flex-wrap gap-3">
+                    {ALL_PARENT_SCOPES.map((sc) => (
+                      <label key={sc.id} className="flex items-center gap-2 text-xs">
+                        <input
+                          type="checkbox"
+                          checked={linkScopes.includes(sc.id)}
+                          onChange={(e) => {
+                            if (e.target.checked) {
+                              setLinkScopes((prev) => [...prev, sc.id]);
+                            } else {
+                              setLinkScopes((prev) => prev.filter((item) => item !== sc.id));
+                            }
+                          }}
+                        />
+                        <span>{sc.label}</span>
+                      </label>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="lnk-method" className="block text-xs font-medium">
+                    Guardian Consent Method
+                  </label>
+                  <input
+                    id="lnk-method"
+                    type="text"
+                    maxLength={120}
+                    value={dpdpConsentMethod}
+                    onChange={(e) => setDpdpConsentMethod(e.target.value)}
+                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                  />
+                </div>
+
+                <label className="flex items-start gap-2 rounded-lg border border-neutral-200 p-3 text-xs dark:border-neutral-800">
+                  <input
+                    type="checkbox"
+                    checked={dpdpConsentCaptured}
+                    onChange={(e) => setDpdpConsentCaptured(e.target.checked)}
+                    className="mt-0.5"
+                  />
+                  <span>
+                    I confirm verifiable parent or guardian consent has been collected for this link.
+                  </span>
+                </label>
+
+                <button
+                  type="submit"
+                  disabled={busy}
+                  className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0E324D] disabled:opacity-50"
+                >
+                  {busy ? 'Linking...' : 'Verify & Link Guardian'}
+                </button>
+              </form>
+            </section>
+          )}
+
+          <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
             <h2 className="text-sm font-semibold">
               Verified & Historical Guardian Links ({data.parentLinks.length})
             </h2>
             {data.parentLinks.length === 0 ? (
               <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
-                No guardian links recorded yet. Invite a Parent member under Institute & Roles first, then link them to a student here.
+                No guardian links recorded yet. Invite a Parent member under Institute settings, then click Link Parent above.
               </p>
             ) : (
               <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
@@ -712,7 +907,7 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
                         <span className="font-mono text-neutral-500">{lnk.studentCode}</span>
                       </p>
                       <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                        Status: <span className="font-medium">{lnk.verificationStatus}</span> · DPDP Consent:{' '}
+                        Status: <span className="font-medium">{lnk.verificationStatus}</span> · Consent:{' '}
                         {lnk.dpdpConsentCaptured ? 'Recorded' : 'Missing'} · Scope: {lnk.scope.join(', ')}
                       </p>
                       {lnk.revocationReason && (
@@ -736,133 +931,6 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
               </div>
             )}
           </section>
-
-          {isStaff && canManageParentLinks && (
-            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] lg:col-span-5">
-              <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
-                Verify & Link Parent to Student
-              </h2>
-              <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                Parent must already hold an active Parent membership in this institute.
-              </p>
-
-              <form onSubmit={(e) => void handleCreateParentLink(e)} className="mt-4 space-y-3.5">
-                <div>
-                  <label htmlFor="lnk-student" className="block text-xs font-medium">
-                    Student *
-                  </label>
-                  <select
-                    id="lnk-student"
-                    required
-                    value={linkStudentId}
-                    onChange={(e) => setLinkStudentId(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                  >
-                    <option value="">Select student...</option>
-                    {data.students.map((s) => (
-                      <option key={s.id} value={s.id}>
-                        {s.fullName} ({s.studentCode})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="lnk-parent" className="block text-xs font-medium">
-                    Verified Parent Account *
-                  </label>
-                  <select
-                    id="lnk-parent"
-                    required
-                    value={linkParentUid}
-                    onChange={(e) => setLinkParentUid(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                  >
-                    <option value="">Select active parent member...</option>
-                    {parentMembers.map((p) => (
-                      <option key={p.uid} value={p.uid}>
-                        {p.displayName} ({p.email})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="lnk-rel" className="block text-xs font-medium">
-                    Relationship *
-                  </label>
-                  <select
-                    id="lnk-rel"
-                    value={relationship}
-                    onChange={(e) =>
-                      setRelationship(e.target.value as 'mother' | 'father' | 'guardian')
-                    }
-                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                  >
-                    <option value="mother">Mother</option>
-                    <option value="father">Father</option>
-                    <option value="guardian">Legal Guardian</option>
-                  </select>
-                </div>
-
-                <div>
-                  <span className="block text-xs font-medium">Permitted Visibility Scope</span>
-                  <div className="mt-1.5 space-y-1.5">
-                    {ALL_PARENT_SCOPES.map((sc) => (
-                      <label key={sc.id} className="flex items-center gap-2 text-xs">
-                        <input
-                          type="checkbox"
-                          checked={linkScopes.includes(sc.id)}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setLinkScopes((prev) => [...prev, sc.id]);
-                            } else {
-                              setLinkScopes((prev) => prev.filter((item) => item !== sc.id));
-                            }
-                          }}
-                        />
-                        <span>{sc.label}</span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="lnk-method" className="block text-xs font-medium">
-                    DPDP Consent Evidence Method
-                  </label>
-                  <input
-                    id="lnk-method"
-                    type="text"
-                    maxLength={120}
-                    value={dpdpConsentMethod}
-                    onChange={(e) => setDpdpConsentMethod(e.target.value)}
-                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                  />
-                </div>
-
-                <label className="flex items-start gap-2 rounded-lg border border-neutral-200 p-3 text-xs dark:border-neutral-800">
-                  <input
-                    type="checkbox"
-                    checked={dpdpConsentCaptured}
-                    onChange={(e) => setDpdpConsentCaptured(e.target.checked)}
-                    className="mt-0.5"
-                  />
-                  <span>
-                    I confirm verifiable parent/guardian consent has been captured in line with institute notice & DPDP Act 2023 guidelines.
-                  </span>
-                </label>
-
-                <button
-                  type="submit"
-                  disabled={busy}
-                  className="w-full min-h-[40px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D] disabled:opacity-50"
-                >
-                  {busy ? 'Linking...' : 'Verify & Link Guardian'}
-                </button>
-              </form>
-            </section>
-          )}
         </div>
       )}
 
@@ -875,7 +943,7 @@ export const StudentsAndParentsView: React.FC<StudentsViewProps> = ({
           <div className="w-full max-w-md rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-[#181818]">
             <h2 className="text-base font-semibold">Revoke Parent–Student Access</h2>
             <p className="mt-1.5 text-xs text-neutral-600 dark:text-neutral-300">
-              Immediately revokes {revokingLink.parentName}&apos;s access to {revokingLink.studentName}&apos;s attendance, fee ledgers, marks, and queries.
+              Immediately revokes {revokingLink.parentName}&apos;s access to {revokingLink.studentName}&apos;s records.
             </p>
             <form onSubmit={(e) => void handleConfirmRevoke(e)} className="mt-4 space-y-3">
               <label htmlFor="revoke-reason" className="block text-xs font-medium">

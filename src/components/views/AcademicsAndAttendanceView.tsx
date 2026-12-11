@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { Plus, X } from 'lucide-react';
 import {
   createBatchRecord,
   createCourseRecord,
@@ -39,6 +40,9 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
 
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [acadTab, setAcadTab] = useState<'batches' | 'courses'>('batches');
+  const [attTab, setAttTab] = useState<'register' | 'history'>('register');
+  const [showAcadForm, setShowAcadForm] = useState(false);
 
   // Course & Batch form state
   const [courseName, setCourseName] = useState('');
@@ -101,6 +105,7 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
       );
       setCourseName('');
       setCourseCode('');
+      setShowAcadForm(false);
       await onChanged();
       setFeedback({ type: 'ok', text: 'Course saved.' });
     } catch (err) {
@@ -138,6 +143,7 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
       );
       setBatchName('');
       setBatchSubject('');
+      setShowAcadForm(false);
       await onChanged();
       setFeedback({ type: 'ok', text: 'Batch created.' });
     } catch (err) {
@@ -175,10 +181,10 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
         type: 'ok',
         text:
           existingSession?.status === 'finalized'
-            ? 'Finalized attendance updated and correction logged in audit trail.'
+            ? 'Finalized attendance updated and logged.'
             : finalize
-              ? 'Attendance register confirmed and finalized. Parents can now see this record.'
-              : 'Draft attendance saved. Parents cannot see draft registers until confirmed.',
+              ? 'Attendance confirmed and finalized.'
+              : 'Draft attendance saved.',
       });
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Unable to save attendance.' });
@@ -190,18 +196,49 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
   const staffMembers = data.members.filter((m) => m.role !== 'parent' && m.status === 'active');
 
   return (
-    <div className="space-y-8">
-      <div className="border-b border-neutral-200 pb-4 dark:border-neutral-800">
-        <h1 className="font-serif text-2xl text-[#0E324D] dark:text-white">
-          {mode === 'academics' ? 'Courses, Subjects & Batches' : 'Batch Attendance Register'}
-        </h1>
-        <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-          {mode === 'academics'
-            ? 'Organise courses, subjects, class batches, assigned teachers, and default INR fee amounts.'
-            : isStaff
-              ? 'Prefilled registers remain editable drafts until a teacher reviews every learner and explicitly confirms finalisation.'
-              : 'Viewing finalized attendance records for your linked children only.'}
-        </p>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-4 dark:border-neutral-800">
+        <div>
+          <h1 className="font-serif text-2xl text-[#0E324D] dark:text-white">
+            {mode === 'academics' ? 'Courses & Batches' : 'Batch Attendance'}
+          </h1>
+          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+            {mode === 'academics'
+              ? 'Manage programmes, class batches, assigned teachers, and default fees.'
+              : isStaff
+                ? 'Review every student and confirm marks to publish finalized attendance.'
+                : 'Finalized attendance records for your linked children.'}
+          </p>
+        </div>
+
+        {mode === 'academics' && canManageAcademics && (
+          <button
+            type="button"
+            onClick={() => setShowAcadForm((v) => !v)}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+          >
+            {showAcadForm ? (
+              <X className="h-4 w-4" aria-hidden="true" />
+            ) : (
+              <Plus className="h-4 w-4" aria-hidden="true" />
+            )}
+            {showAcadForm
+              ? 'Close Form'
+              : acadTab === 'batches'
+                ? 'New Batch'
+                : 'Add Course'}
+          </button>
+        )}
+
+        {mode === 'attendance' && isStaff && (
+          <button
+            type="button"
+            onClick={() => setAttTab((prev) => (prev === 'register' ? 'history' : 'register'))}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+          >
+            {attTab === 'register' ? 'View Session History' : 'Open Register'}
+          </button>
+        )}
       </div>
 
       {feedback && (
@@ -218,39 +255,193 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
       )}
 
       {mode === 'academics' && (
-        <div className="space-y-6">
-          <div className="grid gap-6 lg:grid-cols-12">
-            <section
-              className={`rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] ${
-                canManageAcademics ? 'lg:col-span-7' : 'lg:col-span-12'
+        <div className="space-y-5">
+          <div className="inline-flex rounded-lg border border-neutral-200 bg-white p-1 dark:border-neutral-800 dark:bg-[#171717]">
+            <button
+              type="button"
+              onClick={() => {
+                setAcadTab('batches');
+                setShowAcadForm(false);
+              }}
+              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                acadTab === 'batches'
+                  ? 'bg-[#204E72] text-white'
+                  : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
               }`}
             >
-              <h2 className="text-sm font-semibold">Courses ({data.courses.length})</h2>
-              {data.courses.length === 0 ? (
-                <p className="py-6 text-xs text-neutral-500 dark:text-neutral-400">
-                  No courses configured yet.
-                </p>
-              ) : (
-                <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
-                  {data.courses.map((c) => (
-                    <div key={c.id} className="py-3">
-                      <p className="text-xs font-semibold">
-                        {c.name} · <span className="font-mono text-[#204E72] dark:text-[#B3CCE0]">{c.code}</span>
-                      </p>
-                      <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                        Subjects: {c.subjects.join(', ')} · Session {c.academicSession}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
+              Batches ({data.batches.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setAcadTab('courses');
+                setShowAcadForm(false);
+              }}
+              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                acadTab === 'courses'
+                  ? 'bg-[#204E72] text-white'
+                  : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
+              }`}
+            >
+              Courses ({data.courses.length})
+            </button>
+          </div>
 
-              <h2 className="mt-6 border-t border-neutral-200 pt-5 text-sm font-semibold dark:border-neutral-800">
-                Active Batches ({data.batches.length})
+          {showAcadForm && canManageAcademics && acadTab === 'courses' && (
+            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">Add Course</h2>
+              <form onSubmit={(e) => void handleCreateCourse(e)} className="mt-3 grid gap-3 sm:grid-cols-3">
+                <input
+                  type="text"
+                  required
+                  placeholder="Course Name (e.g. Class 10 CBSE)"
+                  value={courseName}
+                  onChange={(e) => setCourseName(e.target.value)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="Code (e.g. CBSE-10)"
+                  value={courseCode}
+                  onChange={(e) => setCourseCode(e.target.value.toUpperCase())}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs uppercase dark:border-neutral-700 dark:bg-[#111111]"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="Subjects comma-separated"
+                  value={subjectsCsv}
+                  onChange={(e) => setSubjectsCsv(e.target.value)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                />
+                <div className="sm:col-span-3">
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+                  >
+                    Save Course
+                  </button>
+                </div>
+              </form>
+            </section>
+          )}
+
+          {showAcadForm && canManageAcademics && acadTab === 'batches' && (
+            <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
+              <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
+                Create Class Batch
               </h2>
+              <form onSubmit={(e) => void handleCreateBatch(e)} className="mt-3 grid gap-3 sm:grid-cols-3">
+                <input
+                  type="text"
+                  required
+                  placeholder="Batch Name (e.g. Morning Math A) *"
+                  value={batchName}
+                  onChange={(e) => setBatchName(e.target.value)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                />
+                <select
+                  value={batchCourseId}
+                  onChange={(e) => setBatchCourseId(e.target.value)}
+                  aria-label="Course"
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                >
+                  <option value="">General Programme</option>
+                  {data.courses.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  required
+                  placeholder="Primary Subject *"
+                  value={batchSubject}
+                  onChange={(e) => setBatchSubject(e.target.value)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                />
+                <select
+                  value={batchTeacherUid}
+                  onChange={(e) => {
+                    setBatchTeacherUid(e.target.value);
+                    const m = staffMembers.find((st) => st.uid === e.target.value);
+                    if (m) setBatchTeacherName(m.displayName);
+                  }}
+                  aria-label="Assigned teacher"
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                >
+                  <option value="">Assign teacher name...</option>
+                  {staffMembers.map((st) => (
+                    <option key={st.uid} value={st.uid}>
+                      {st.displayName} ({st.role})
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  required
+                  placeholder="Teacher Name *"
+                  value={batchTeacherName}
+                  onChange={(e) => setBatchTeacherName(e.target.value)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                />
+                <input
+                  type="text"
+                  required
+                  placeholder="Default Fee (INR)"
+                  value={batchFeeRupees}
+                  onChange={(e) => setBatchFeeRupees(e.target.value)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                />
+                <input
+                  type="text"
+                  placeholder="Room"
+                  value={batchRoom}
+                  onChange={(e) => setBatchRoom(e.target.value)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                />
+                <select
+                  value={batchBranchId}
+                  onChange={(e) => setBatchBranchId(e.target.value)}
+                  aria-label="Branch"
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                >
+                  <option value="">{data.institute.branchName}</option>
+                  {data.branches.map((br) => (
+                    <option key={br.id} value={br.id}>
+                      {br.name}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  placeholder="Schedule summary"
+                  value={batchSchedule}
+                  onChange={(e) => setBatchSchedule(e.target.value)}
+                  className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                />
+                <div className="sm:col-span-3">
+                  <button
+                    type="submit"
+                    disabled={busy}
+                    className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+                  >
+                    Create Batch
+                  </button>
+                </div>
+              </form>
+            </section>
+          )}
+
+          {acadTab === 'batches' && (
+            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="text-sm font-semibold">Active Batches ({data.batches.length})</h2>
               {data.batches.length === 0 ? (
-                <p className="py-6 text-xs text-neutral-500 dark:text-neutral-400">
-                  No batches created yet. Create a batch to enroll students and mark attendance.
+                <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+                  No batches created yet. Click New Batch above to get started.
                 </p>
               ) : (
                 <div className="mt-3 overflow-x-auto">
@@ -283,160 +474,31 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
                 </div>
               )}
             </section>
+          )}
 
-            {canManageAcademics && (
-              <div className="space-y-6 lg:col-span-5">
-                <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-                  <h2 className="text-sm font-semibold">Add Course</h2>
-                  <form onSubmit={(e) => void handleCreateCourse(e)} className="mt-3 space-y-3">
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <input
-                        type="text"
-                        required
-                        placeholder="Course Name (e.g. Class 10 CBSE)"
-                        value={courseName}
-                        onChange={(e) => setCourseName(e.target.value)}
-                        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                      />
-                      <input
-                        type="text"
-                        required
-                        placeholder="Code (e.g. CBSE-10)"
-                        value={courseCode}
-                        onChange={(e) => setCourseCode(e.target.value.toUpperCase())}
-                        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs uppercase dark:border-neutral-700 dark:bg-[#111111]"
-                      />
+          {acadTab === 'courses' && (
+            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="text-sm font-semibold">Courses ({data.courses.length})</h2>
+              {data.courses.length === 0 ? (
+                <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+                  No courses configured yet.
+                </p>
+              ) : (
+                <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
+                  {data.courses.map((c) => (
+                    <div key={c.id} className="py-3">
+                      <p className="text-xs font-semibold">
+                        {c.name} · <span className="font-mono text-[#204E72] dark:text-[#B3CCE0]">{c.code}</span>
+                      </p>
+                      <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                        Subjects: {c.subjects.join(', ')} · Session {c.academicSession}
+                      </p>
                     </div>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Subjects comma-separated"
-                      value={subjectsCsv}
-                      onChange={(e) => setSubjectsCsv(e.target.value)}
-                      className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                    <button
-                      type="submit"
-                      disabled={busy}
-                      className="w-full min-h-[40px] rounded-lg border border-neutral-300 px-4 py-2 text-xs font-semibold hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
-                    >
-                      Save Course
-                    </button>
-                  </form>
-                </section>
-
-                <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-                  <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
-                    Create Class Batch
-                  </h2>
-                  <form onSubmit={(e) => void handleCreateBatch(e)} className="mt-3 space-y-3">
-                    <input
-                      type="text"
-                      required
-                      placeholder="Batch Name (e.g. Morning Math A) *"
-                      value={batchName}
-                      onChange={(e) => setBatchName(e.target.value)}
-                      className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <select
-                        value={batchCourseId}
-                        onChange={(e) => setBatchCourseId(e.target.value)}
-                        aria-label="Course"
-                        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                      >
-                        <option value="">General Programme</option>
-                        {data.courses.map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.name}
-                          </option>
-                        ))}
-                      </select>
-                      <input
-                        type="text"
-                        required
-                        placeholder="Primary Subject *"
-                        value={batchSubject}
-                        onChange={(e) => setBatchSubject(e.target.value)}
-                        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                      />
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <select
-                        value={batchTeacherUid}
-                        onChange={(e) => {
-                          setBatchTeacherUid(e.target.value);
-                          const m = staffMembers.find((st) => st.uid === e.target.value);
-                          if (m) setBatchTeacherName(m.displayName);
-                        }}
-                        aria-label="Assigned teacher"
-                        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                      >
-                        <option value="">Assign teacher name below</option>
-                        {staffMembers.map((st) => (
-                          <option key={st.uid} value={st.uid}>
-                            {st.displayName} ({st.role})
-                          </option>
-                        ))}
-                      </select>
-                      <input
-                        type="text"
-                        required
-                        placeholder="Teacher Name *"
-                        value={batchTeacherName}
-                        onChange={(e) => setBatchTeacherName(e.target.value)}
-                        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                      />
-                    </div>
-                    <div className="grid gap-3 sm:grid-cols-3">
-                      <input
-                        type="text"
-                        placeholder="Room"
-                        value={batchRoom}
-                        onChange={(e) => setBatchRoom(e.target.value)}
-                        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                      />
-                      <select
-                        value={batchBranchId}
-                        onChange={(e) => setBatchBranchId(e.target.value)}
-                        aria-label="Branch"
-                        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                      >
-                        <option value="">{data.institute.branchName}</option>
-                        {data.branches.map((br) => (
-                          <option key={br.id} value={br.id}>
-                            {br.name}
-                          </option>
-                        ))}
-                      </select>
-                      <input
-                        type="text"
-                        required
-                        placeholder="Fee (INR)"
-                        value={batchFeeRupees}
-                        onChange={(e) => setBatchFeeRupees(e.target.value)}
-                        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                      />
-                    </div>
-                    <input
-                      type="text"
-                      placeholder="Schedule summary"
-                      value={batchSchedule}
-                      onChange={(e) => setBatchSchedule(e.target.value)}
-                      className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                    <button
-                      type="submit"
-                      disabled={busy}
-                      className="w-full min-h-[40px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
-                    >
-                      Create Batch
-                    </button>
-                  </form>
-                </section>
-              </div>
-            )}
-          </div>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
         </div>
       )}
 
@@ -480,228 +542,226 @@ export const AcademicsAndAttendanceView: React.FC<AcademicsAttendanceProps> = ({
                 </div>
               )}
             </section>
-          ) : (
-            <div className="space-y-6">
-              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-                <div className="grid gap-4 sm:grid-cols-3">
-                  <div>
-                    <label htmlFor="att-batch" className="block text-xs font-medium">
-                      Select Batch
-                    </label>
-                    <select
-                      id="att-batch"
-                      value={activeBatch?.id ?? ''}
-                      onChange={(e) => {
-                        setAttBatchId(e.target.value);
-                        setExplicitReviewConfirmed(false);
-                        setCorrectionReason('');
-                      }}
-                      className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    >
-                      {data.batches.length === 0 && <option value="">No batches created</option>}
-                      {data.batches.map((b) => (
-                        <option key={b.id} value={b.id}>
-                          {b.name} ({b.subject})
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label htmlFor="att-date" className="block text-xs font-medium">
-                      Session Date
-                    </label>
-                    <input
-                      id="att-date"
-                      type="date"
-                      value={attDate}
-                      onChange={(e) => {
-                        setAttDate(e.target.value);
-                        setExplicitReviewConfirmed(false);
-                        setCorrectionReason('');
-                      }}
-                      className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                  </div>
-                  <div className="flex flex-col justify-end">
-                    <p className="text-xs text-neutral-500 dark:text-neutral-400">Register State</p>
-                    <p className="mt-1 text-sm font-semibold">
-                      {existingSession
-                        ? existingSession.status === 'finalized'
-                          ? `Finalized by ${existingSession.reviewedByName}`
-                          : 'Editable Draft (Unreviewed)'
-                        : 'New Prefilled Register'}
-                    </p>
-                  </div>
-                </div>
-
-                {!activeBatch ? (
-                  <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
-                    Create a batch under Courses & Batches and enroll students to mark attendance.
-                  </p>
-                ) : batchStudents.length === 0 ? (
-                  <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
-                    No active students assigned to {activeBatch.name}.
-                  </p>
-                ) : (
-                  <div className="mt-5 space-y-4">
-                    <div className="overflow-x-auto">
-                      <table className="w-full text-left text-xs">
-                        <thead>
-                          <tr className="border-b border-neutral-200 text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
-                            <th className="py-2 pr-3 font-medium">Code</th>
-                            <th className="py-2 pr-3 font-medium">Learner</th>
-                            <th className="py-2 pr-3 font-medium">Attendance Status</th>
-                            <th className="py-2 font-medium">Remarks</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
-                          {batchStudents.map((stu) => {
-                            const status = getMarkForStudent(stu.id);
-                            const key = `${sessionId}:${stu.id}`;
-                            const locked =
-                              existingSession?.status === 'finalized' && !canCorrectFinalized;
-                            return (
-                              <tr key={stu.id}>
-                                <td className="py-2.5 pr-3 font-mono">{stu.studentCode}</td>
-                                <td className="py-2.5 pr-3 font-medium">{stu.fullName}</td>
-                                <td className="py-2.5 pr-3">
-                                  <div className="inline-flex rounded-lg border border-neutral-200 p-0.5 dark:border-neutral-700">
-                                    {(['present', 'absent', 'late'] as AttendanceMarkStatus[]).map(
-                                      (opt) => (
-                                        <button
-                                          key={opt}
-                                          type="button"
-                                          disabled={locked}
-                                          onClick={() =>
-                                            setMarksMap((prev) => ({ ...prev, [key]: opt }))
-                                          }
-                                          className={`rounded-md px-2.5 py-1 text-xs font-medium capitalize transition ${
-                                            status === opt
-                                              ? opt === 'present'
-                                                ? 'bg-[#3F6038] text-white'
-                                                : opt === 'absent'
-                                                  ? 'bg-red-700 text-white'
-                                                  : 'bg-amber-700 text-white'
-                                              : 'text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800'
-                                          }`}
-                                        >
-                                          {opt}
-                                        </button>
-                                      ),
-                                    )}
-                                  </div>
-                                </td>
-                                <td className="py-2.5">
-                                  <input
-                                    type="text"
-                                    disabled={locked}
-                                    maxLength={240}
-                                    value={getRemarkForStudent(stu.id)}
-                                    onChange={(e) =>
-                                      setRemarksMap((prev) => ({
-                                        ...prev,
-                                        [key]: e.target.value,
-                                      }))
-                                    }
-                                    placeholder="Optional note"
-                                    className="w-full min-w-[140px] rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                                  />
-                                </td>
-                              </tr>
-                            );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-
-                    {canTakeAttendance && existingSession?.status !== 'finalized' && (
-                      <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
-                        <label className="flex items-start gap-2.5 text-xs font-medium">
-                          <input
-                            type="checkbox"
-                            checked={explicitReviewConfirmed}
-                            onChange={(e) => setExplicitReviewConfirmed(e.target.checked)}
-                            className="mt-0.5"
-                          />
-                          <span>
-                            I have reviewed every learner on this register and explicitly confirm these attendance marks before finalisation.
-                          </span>
-                        </label>
-                        <div className="flex flex-wrap gap-3">
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => void handleSaveAttendance(false)}
-                            className="min-h-[40px] rounded-lg border border-neutral-300 px-4 py-2 text-xs font-semibold hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
-                          >
-                            Save Editable Draft
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busy || !explicitReviewConfirmed}
-                            onClick={() => void handleSaveAttendance(true)}
-                            className="min-h-[40px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D] disabled:opacity-50"
-                          >
-                            Confirm & Finalize Attendance
-                          </button>
-                        </div>
-                      </div>
-                    )}
-
-                    {existingSession?.status === 'finalized' && canCorrectFinalized && (
-                      <div className="flex flex-col gap-3 rounded-lg border border-amber-300/60 bg-amber-50/40 p-4 dark:border-amber-800/50 dark:bg-amber-950/20">
-                        <p className="text-xs font-semibold">
-                          Post-Finalisation Correction (Audited)
-                        </p>
-                        <input
-                          type="text"
-                          value={correctionReason}
-                          onChange={(e) => setCorrectionReason(e.target.value)}
-                          placeholder="Required audit reason for correcting finalized attendance..."
-                          className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                        />
-                        <div>
-                          <button
-                            type="button"
-                            disabled={busy || correctionReason.trim().length < 3}
-                            onClick={() => void handleSaveAttendance(true)}
-                            className="min-h-[40px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D] disabled:opacity-50"
-                          >
-                            Save Audited Correction
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </section>
-
-              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-                <h2 className="text-sm font-semibold">
-                  Recent Attendance Sessions ({data.attendanceSessions.length})
-                </h2>
-                {data.attendanceSessions.length === 0 ? (
-                  <p className="py-4 text-xs text-neutral-500 dark:text-neutral-400">
-                    No sessions saved yet.
-                  </p>
-                ) : (
-                  <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
-                    {data.attendanceSessions.slice(0, 10).map((s) => (
-                      <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs">
-                        <div>
-                          <span className="font-mono">{s.date}</span> ·{' '}
-                          <span className="font-semibold">{s.batchName}</span> ·{' '}
-                          <span className="capitalize">{s.status}</span>
-                        </div>
-                        <div className="font-mono tabular-nums text-neutral-600 dark:text-neutral-300">
-                          P:{s.presentCount} · A:{s.absentCount} · L:{s.lateCount}
-                        </div>
-                      </div>
+          ) : attTab === 'register' ? (
+            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <div>
+                  <label htmlFor="att-batch" className="block text-xs font-medium">
+                    Select Batch
+                  </label>
+                  <select
+                    id="att-batch"
+                    value={activeBatch?.id ?? ''}
+                    onChange={(e) => {
+                      setAttBatchId(e.target.value);
+                      setExplicitReviewConfirmed(false);
+                      setCorrectionReason('');
+                    }}
+                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                  >
+                    {data.batches.length === 0 && <option value="">No batches created</option>}
+                    {data.batches.map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.name} ({b.subject})
+                      </option>
                     ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="att-date" className="block text-xs font-medium">
+                    Session Date
+                  </label>
+                  <input
+                    id="att-date"
+                    type="date"
+                    value={attDate}
+                    onChange={(e) => {
+                      setAttDate(e.target.value);
+                      setExplicitReviewConfirmed(false);
+                      setCorrectionReason('');
+                    }}
+                    className="mt-1 w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                  />
+                </div>
+                <div className="flex flex-col justify-end">
+                  <p className="text-xs text-neutral-500 dark:text-neutral-400">Register State</p>
+                  <p className="mt-1 text-sm font-semibold">
+                    {existingSession
+                      ? existingSession.status === 'finalized'
+                        ? `Finalized by ${existingSession.reviewedByName}`
+                        : 'Editable Draft'
+                      : 'New Register'}
+                  </p>
+                </div>
+              </div>
+
+              {!activeBatch ? (
+                <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+                  Create a batch under Courses & Batches to mark attendance.
+                </p>
+              ) : batchStudents.length === 0 ? (
+                <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+                  No active students assigned to {activeBatch.name}.
+                </p>
+              ) : (
+                <div className="mt-5 space-y-4">
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-neutral-200 text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+                          <th className="py-2 pr-3 font-medium">Code</th>
+                          <th className="py-2 pr-3 font-medium">Learner</th>
+                          <th className="py-2 pr-3 font-medium">Status</th>
+                          <th className="py-2 font-medium">Remarks</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
+                        {batchStudents.map((stu) => {
+                          const status = getMarkForStudent(stu.id);
+                          const key = `${sessionId}:${stu.id}`;
+                          const locked =
+                            existingSession?.status === 'finalized' && !canCorrectFinalized;
+                          return (
+                            <tr key={stu.id}>
+                              <td className="py-2.5 pr-3 font-mono">{stu.studentCode}</td>
+                              <td className="py-2.5 pr-3 font-medium">{stu.fullName}</td>
+                              <td className="py-2.5 pr-3">
+                                <div className="inline-flex rounded-lg border border-neutral-200 p-0.5 dark:border-neutral-700">
+                                  {(['present', 'absent', 'late'] as AttendanceMarkStatus[]).map(
+                                    (opt) => (
+                                      <button
+                                        key={opt}
+                                        type="button"
+                                        disabled={locked}
+                                        onClick={() =>
+                                          setMarksMap((prev) => ({ ...prev, [key]: opt }))
+                                        }
+                                        className={`rounded-md px-2.5 py-1 text-xs font-medium capitalize transition ${
+                                          status === opt
+                                            ? opt === 'present'
+                                              ? 'bg-[#3F6038] text-white'
+                                              : opt === 'absent'
+                                                ? 'bg-red-700 text-white'
+                                                : 'bg-amber-700 text-white'
+                                            : 'text-neutral-600 hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-neutral-800'
+                                        }`}
+                                      >
+                                        {opt}
+                                      </button>
+                                    ),
+                                  )}
+                                </div>
+                              </td>
+                              <td className="py-2.5">
+                                <input
+                                  type="text"
+                                  disabled={locked}
+                                  maxLength={240}
+                                  value={getRemarkForStudent(stu.id)}
+                                  onChange={(e) =>
+                                    setRemarksMap((prev) => ({
+                                      ...prev,
+                                      [key]: e.target.value,
+                                    }))
+                                  }
+                                  placeholder="Optional note"
+                                  className="w-full min-w-[140px] rounded-lg border border-neutral-300 bg-white px-2.5 py-1.5 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                                />
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </div>
-                )}
-              </section>
-            </div>
+
+                  {canTakeAttendance && existingSession?.status !== 'finalized' && (
+                    <div className="flex flex-col gap-3 rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
+                      <label className="flex items-start gap-2.5 text-xs font-medium">
+                        <input
+                          type="checkbox"
+                          checked={explicitReviewConfirmed}
+                          onChange={(e) => setExplicitReviewConfirmed(e.target.checked)}
+                          className="mt-0.5"
+                        />
+                        <span>
+                          I have reviewed every learner on this register and confirm finalisation.
+                        </span>
+                      </label>
+                      <div className="flex flex-wrap gap-3">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleSaveAttendance(false)}
+                          className="min-h-[40px] rounded-lg border border-neutral-300 px-4 py-2 text-xs font-semibold hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
+                        >
+                          Save Draft
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busy || !explicitReviewConfirmed}
+                          onClick={() => void handleSaveAttendance(true)}
+                          className="min-h-[40px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D] disabled:opacity-50"
+                        >
+                          Confirm & Finalize Attendance
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {existingSession?.status === 'finalized' && canCorrectFinalized && (
+                    <div className="flex flex-col gap-3 rounded-lg border border-amber-300/60 bg-amber-50/40 p-4 dark:border-amber-800/50 dark:bg-amber-950/20">
+                      <p className="text-xs font-semibold">
+                        Post-Finalisation Correction (Audited)
+                      </p>
+                      <input
+                        type="text"
+                        value={correctionReason}
+                        onChange={(e) => setCorrectionReason(e.target.value)}
+                        placeholder="Required audit reason for correcting finalized attendance..."
+                        className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                      />
+                      <div>
+                        <button
+                          type="button"
+                          disabled={busy || correctionReason.trim().length < 3}
+                          onClick={() => void handleSaveAttendance(true)}
+                          className="min-h-[40px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D] disabled:opacity-50"
+                        >
+                          Save Audited Correction
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </section>
+          ) : (
+            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="text-sm font-semibold">
+                Recent Attendance Sessions ({data.attendanceSessions.length})
+              </h2>
+              {data.attendanceSessions.length === 0 ? (
+                <p className="py-6 text-xs text-neutral-500 dark:text-neutral-400">
+                  No sessions saved yet.
+                </p>
+              ) : (
+                <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
+                  {data.attendanceSessions.slice(0, 15).map((s) => (
+                    <div key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs">
+                      <div>
+                        <span className="font-mono">{s.date}</span> ·{' '}
+                        <span className="font-semibold">{s.batchName}</span> ·{' '}
+                        <span className="capitalize">{s.status}</span>
+                      </div>
+                      <div className="font-mono tabular-nums text-neutral-600 dark:text-neutral-300">
+                        P:{s.presentCount} · A:{s.absentCount} · L:{s.lateCount}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
           )}
         </>
       )}

@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from 'react';
 import { signOut } from 'firebase/auth';
-import { Download, Search, Sparkles } from 'lucide-react';
+import { Download, Plus, Search, Sparkles, X } from 'lucide-react';
 import { auth } from '@/src/lib/firebase';
 import {
   createBranchRecord,
@@ -11,6 +11,7 @@ import {
   createMemberInviteRecord,
   deleteOwnUserAccountProfile,
   formatTimestamp,
+  isDemoInstitute,
   listOwnPlanPreviewRequests,
   listSuperAdminConsoleData,
   requestPreviewPlanChange,
@@ -57,6 +58,8 @@ interface GovernanceAdminProps {
   onChanged: () => Promise<void>;
 }
 
+type InstituteTab = 'settings' | 'branches' | 'invites' | 'roles' | 'plans';
+
 function escapeCsvCell(val: unknown): string {
   let str = String(val ?? '');
   if (/^[=+\-@\t\r]/.test(str)) {
@@ -90,6 +93,9 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
 
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
+  const [staffTab, setStaffTab] = useState<'members' | 'leaves'>('members');
+  const [instTab, setInstTab] = useState<InstituteTab>('settings');
+  const [showDrawer, setShowDrawer] = useState(false);
 
   // Leave state
   const [leaveFrom, setLeaveFrom] = useState(new Date().toISOString().slice(0, 10));
@@ -185,6 +191,7 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
       setBrName('');
       setBrCode('');
       setBrHead('');
+      setShowDrawer(false);
       await onChanged();
       setFeedback({ type: 'ok', text: 'Branch added.' });
     } catch (err) {
@@ -219,10 +226,11 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
       );
       setInvEmail('');
       setInvName('');
+      setShowDrawer(false);
       await onChanged();
       setFeedback({
         type: 'ok',
-        text: 'Verified email-bound invitation created. The recipient can accept it upon signing in with Google.',
+        text: 'Invitation created. The recipient can accept it after signing in.',
       });
     } catch (err) {
       setFeedback({ type: 'err', text: err instanceof Error ? err.message : 'Unable to invite.' });
@@ -248,6 +256,7 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
         { name: crName, baseRole: crBaseRole, permissions: crPerms },
       );
       setCrName('');
+      setShowDrawer(false);
       await onChanged();
       setFeedback({ type: 'ok', text: 'Custom role template saved.' });
     } catch (err) {
@@ -258,7 +267,16 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
   };
 
   const handleExportFeesCsv = () => {
-    const header = ['Student Code', 'Student Name', 'Fee Title', 'Net INR', 'Paid INR', 'Balance INR', 'Due Date', 'Status'];
+    const header = [
+      'Student Code',
+      'Student Name',
+      'Fee Title',
+      'Net INR',
+      'Paid INR',
+      'Balance INR',
+      'Due Date',
+      'Status',
+    ];
     const rows = data.feeLedgers.map((l) => [
       escapeCsvCell(l.studentCode),
       escapeCsvCell(l.studentName),
@@ -283,11 +301,23 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
     setAiSummarizing(true);
     setFeedback(null);
     try {
-      const token = await auth.currentUser?.getIdToken();
-      if (!token) throw new Error('Authentication required.');
       const totalNet = data.feeLedgers.reduce((s, l) => s + l.netAmountPaise, 0);
       const totalPaid = data.feeLedgers.reduce((s, l) => s + l.paidAmountPaise, 0);
       const totalBal = data.feeLedgers.reduce((s, l) => s + l.balancePaise, 0);
+      if (isDemoInstitute(data.institute.id)) {
+        const activeStudents = data.students.filter((s) => s.status === 'active').length;
+        const activeBatches = data.batches.filter((b) => b.status === 'active').length;
+        const finalizedSessions = data.attendanceSessions.filter(
+          (s) => s.status === 'finalized',
+        ).length;
+        const openQueries = data.parentQueries.filter((q) => q.status === 'open').length;
+        setAiReportSummary(
+          `${data.institute.name} currently manages ${activeStudents} active students across ${activeBatches} active batches with ${finalizedSessions} finalized attendance register(s).\n\nFee collections stand at ${paiseToInr(totalPaid)} out of ${paiseToInr(totalNet)} net billed (${paiseToInr(totalBal)} outstanding balance). There are ${openQueries} open parent queries awaiting staff resolution.`,
+        );
+        return;
+      }
+      const token = await auth.currentUser?.getIdToken();
+      if (!token) throw new Error('Authentication required.');
       const res = await fetch('/api/ai/assist', {
         method: 'POST',
         headers: {
@@ -337,18 +367,77 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
       )
     : [];
 
+  const showStaffCta = mode === 'staff' && isStaff && staffTab === 'leaves';
+  const showInstCta =
+    mode === 'institute' &&
+    ((instTab === 'branches' && canManageBranches) ||
+      (instTab === 'invites' && canManageMembers) ||
+      (instTab === 'roles' && canManageCustomRoles));
+
+  const instCtaLabel = showDrawer
+    ? 'Close Form'
+    : instTab === 'branches'
+      ? 'Add Branch'
+      : instTab === 'invites'
+        ? 'Invite Member'
+        : 'New Custom Role';
+
   return (
-    <div className="space-y-8">
-      <div className="border-b border-neutral-200 pb-4 dark:border-neutral-800">
-        <h1 className="font-serif text-2xl text-[#0E324D] dark:text-white">
-          {mode === 'staff' && 'Staff Directory & Leave Requests'}
-          {mode === 'reports' && 'Academic & Financial Reports'}
-          {mode === 'search' && 'Global Workspace Search'}
-          {mode === 'institute' && 'Institute Settings, Branches, Invitations & Custom Roles'}
-          {mode === 'audit' && 'Immutable Security & Operations Audit Trail'}
-          {mode === 'privacy' && 'Privacy, DPDP Act 2023 & Account Controls'}
-          {mode === 'superadmin' && 'Super Admin Platform Console'}
-        </h1>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-neutral-200 pb-4 dark:border-neutral-800">
+        <div>
+          <h1 className="font-serif text-2xl text-[#0E324D] dark:text-white">
+            {mode === 'staff' && 'Staff & Leave Requests'}
+            {mode === 'reports' && 'Reports & Exports'}
+            {mode === 'search' && 'Workspace Search'}
+            {mode === 'institute' && 'Institute & Roles'}
+            {mode === 'audit' && 'Audit Trail'}
+            {mode === 'privacy' && 'Privacy & Account Controls'}
+            {mode === 'superadmin' && 'Platform Console'}
+          </h1>
+          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+            {mode === 'staff' && 'Manage active institute members and staff leave approvals.'}
+            {mode === 'reports' && 'Export fee ledgers and generate quick operational summaries.'}
+            {mode === 'search' && 'Search across students, batches, and fee receipts.'}
+            {mode === 'institute' && 'Configure institute profile, branches, invites, roles, and plans.'}
+            {mode === 'audit' && 'Immutable record of key administrative actions.'}
+            {mode === 'privacy' && 'Review privacy controls and manage your personal account.'}
+            {mode === 'superadmin' && 'Monitor platform institutes and plan preview requests.'}
+          </p>
+        </div>
+
+        {showStaffCta && (
+          <button
+            type="button"
+            onClick={() => setShowDrawer((v) => !v)}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+          >
+            {showDrawer ? <X className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+            {showDrawer ? 'Close Form' : 'Apply Leave'}
+          </button>
+        )}
+
+        {showInstCta && (
+          <button
+            type="button"
+            onClick={() => setShowDrawer((v) => !v)}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+          >
+            {showDrawer ? <X className="h-4 w-4" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
+            {instCtaLabel}
+          </button>
+        )}
+
+        {mode === 'reports' && canViewReports && (
+          <button
+            type="button"
+            onClick={handleExportFeesCsv}
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0E324D]"
+          >
+            <Download className="h-4 w-4" aria-hidden="true" />
+            Export Fee CSV
+          </button>
+        )}
       </div>
 
       {feedback && (
@@ -365,147 +454,119 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
       )}
 
       {mode === 'staff' && (
-        <div className="space-y-6">
-          <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
-            <h2 className="text-sm font-semibold">
-              Staff & Parent Members ({data.members.length})
-            </h2>
-            <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-              Staff profiles and leave workflows only. Salary and payroll are excluded from EduMan.
-            </p>
-            <div className="mt-3 overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead>
-                  <tr className="border-b border-neutral-200 text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
-                    <th className="py-2 pr-3 font-medium">Name</th>
-                    <th className="py-2 pr-3 font-medium">Email</th>
-                    <th className="py-2 pr-3 font-medium">Role</th>
-                    <th className="py-2 pr-3 font-medium">Status</th>
-                    {canManageMembers && <th className="py-2 text-right font-medium">Control</th>}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
-                  {data.members.map((m) => (
-                    <tr key={m.uid}>
-                      <td className="py-2.5 pr-3 font-medium">{m.displayName}</td>
-                      <td className="py-2.5 pr-3 font-mono text-[11px]">{m.email}</td>
-                      <td className="py-2.5 pr-3">{formatRoleLabel(m.role, m.customRoleName)}</td>
-                      <td className="py-2.5 pr-3 capitalize">{m.status}</td>
-                      {canManageMembers && (
-                        <td className="py-2.5 text-right">
-                          {m.role !== 'owner' && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                void updateMemberProfileAndStatus(
-                                  data.institute.id,
-                                  m,
-                                  { uid: actorUid, name: actorName, role: roleName },
-                                  { status: m.status === 'active' ? 'suspended' : 'active' },
-                                ).then(onChanged);
-                              }}
-                              className="rounded-lg border border-neutral-300 px-2.5 py-1 text-xs dark:border-neutral-700"
-                            >
-                              {m.status === 'active' ? 'Suspend' : 'Activate'}
-                            </button>
-                          )}
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
+        <div className="space-y-5">
+          <div className="inline-flex rounded-lg border border-neutral-200 bg-white p-1 dark:border-neutral-800 dark:bg-[#171717]">
+            <button
+              type="button"
+              onClick={() => {
+                setStaffTab('members');
+                setShowDrawer(false);
+              }}
+              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                staffTab === 'members'
+                  ? 'bg-[#204E72] text-white'
+                  : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
+              }`}
+            >
+              Members ({data.members.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStaffTab('leaves');
+                setShowDrawer(false);
+              }}
+              className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                staffTab === 'leaves'
+                  ? 'bg-[#204E72] text-white'
+                  : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
+              }`}
+            >
+              Leave Requests ({data.leaveRequests.length})
+            </button>
+          </div>
 
-          <div className="grid gap-6 lg:grid-cols-12">
-            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] lg:col-span-7">
+          {staffTab === 'members' && (
+            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
               <h2 className="text-sm font-semibold">
-                Staff Leave Requests ({data.leaveRequests.length})
+                Staff & Parent Members ({data.members.length})
               </h2>
-              {data.leaveRequests.length === 0 ? (
-                <p className="py-6 text-xs text-neutral-500 dark:text-neutral-400">
-                  No leave requests submitted yet.
-                </p>
-              ) : (
-                <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
-                  {data.leaveRequests.map((lv) => (
-                    <div key={lv.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
-                      <div>
-                        <p className="font-semibold">
-                          {lv.staffName} · <span className="font-mono">{lv.fromDate}</span> to{' '}
-                          <span className="font-mono">{lv.toDate}</span>
-                        </p>
-                        <p className="mt-0.5 text-neutral-500 dark:text-neutral-400">
-                          {lv.reason} · Status: <span className="capitalize font-medium">{lv.status}</span>
-                        </p>
-                      </div>
-                      {canReviewLeaves && lv.status === 'pending' && (
-                        <div className="flex gap-2">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              void reviewLeaveRequestRecord(
-                                data.institute.id,
-                                lv,
-                                { uid: actorUid, name: actorName, role: roleName },
-                                'approved',
-                              ).then(onChanged);
-                            }}
-                            className="rounded-lg bg-[#3F6038] px-3 py-1.5 text-xs font-semibold text-white"
-                          >
-                            Approve
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              void reviewLeaveRequestRecord(
-                                data.institute.id,
-                                lv,
-                                { uid: actorUid, name: actorName, role: roleName },
-                                'rejected',
-                              ).then(onChanged);
-                            }}
-                            className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs dark:border-neutral-700"
-                          >
-                            Reject
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
+              <div className="mt-3 overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-neutral-200 text-neutral-500 dark:border-neutral-800 dark:text-neutral-400">
+                      <th className="py-2 pr-3 font-medium">Name</th>
+                      <th className="py-2 pr-3 font-medium">Email</th>
+                      <th className="py-2 pr-3 font-medium">Role</th>
+                      <th className="py-2 pr-3 font-medium">Status</th>
+                      {canManageMembers && <th className="py-2 text-right font-medium">Control</th>}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-neutral-100 dark:divide-neutral-800">
+                    {data.members.map((m) => (
+                      <tr key={m.uid}>
+                        <td className="py-2.5 pr-3 font-medium">{m.displayName}</td>
+                        <td className="py-2.5 pr-3 font-mono text-[11px]">{m.email}</td>
+                        <td className="py-2.5 pr-3">{formatRoleLabel(m.role, m.customRoleName)}</td>
+                        <td className="py-2.5 pr-3 capitalize">{m.status}</td>
+                        {canManageMembers && (
+                          <td className="py-2.5 text-right">
+                            {m.role !== 'owner' && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  void updateMemberProfileAndStatus(
+                                    data.institute.id,
+                                    m,
+                                    { uid: actorUid, name: actorName, role: roleName },
+                                    { status: m.status === 'active' ? 'suspended' : 'active' },
+                                  ).then(onChanged);
+                                }}
+                                className="rounded-lg border border-neutral-300 px-2.5 py-1 text-xs dark:border-neutral-700"
+                              >
+                                {m.status === 'active' ? 'Suspend' : 'Activate'}
+                              </button>
+                            )}
+                          </td>
+                        )}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </section>
+          )}
 
-            {isStaff && (
-              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] lg:col-span-5">
-                <h2 className="text-sm font-semibold">Apply for Staff Leave</h2>
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    setBusy(true);
-                    void createLeaveRequestRecord(
-                      data.institute.id,
-                      { uid: actorUid, name: actorName },
-                      { fromDate: leaveFrom, toDate: leaveTo, reason: leaveReason },
-                    )
-                      .then(async () => {
-                        setLeaveReason('');
-                        await onChanged();
-                        setFeedback({ type: 'ok', text: 'Leave request submitted.' });
-                      })
-                      .catch((err) =>
-                        setFeedback({
-                          type: 'err',
-                          text: err instanceof Error ? err.message : 'Unable to submit leave.',
-                        }),
+          {staffTab === 'leaves' && (
+            <>
+              {showDrawer && isStaff && (
+                <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
+                  <h2 className="text-sm font-semibold">Apply for Staff Leave</h2>
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      setBusy(true);
+                      void createLeaveRequestRecord(
+                        data.institute.id,
+                        { uid: actorUid, name: actorName },
+                        { fromDate: leaveFrom, toDate: leaveTo, reason: leaveReason },
                       )
-                      .finally(() => setBusy(false));
-                  }}
-                  className="mt-3 space-y-3"
-                >
-                  <div className="grid grid-cols-2 gap-2">
+                        .then(async () => {
+                          setLeaveReason('');
+                          setShowDrawer(false);
+                          await onChanged();
+                          setFeedback({ type: 'ok', text: 'Leave request submitted.' });
+                        })
+                        .catch((err) =>
+                          setFeedback({
+                            type: 'err',
+                            text: err instanceof Error ? err.message : 'Unable to submit leave.',
+                          }),
+                        )
+                        .finally(() => setBusy(false));
+                    }}
+                    className="mt-3 grid gap-3 sm:grid-cols-2"
+                  >
                     <input
                       type="date"
                       required
@@ -520,95 +581,137 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
                       onChange={(e) => setLeaveTo(e.target.value)}
                       className="rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs dark:border-neutral-700 dark:bg-[#111111]"
                     />
+                    <textarea
+                      required
+                      rows={2}
+                      placeholder="Reason for leave *"
+                      value={leaveReason}
+                      onChange={(e) => setLeaveReason(e.target.value)}
+                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111] sm:col-span-2"
+                    />
+                    <div className="sm:col-span-2">
+                      <button
+                        type="submit"
+                        disabled={busy}
+                        className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white"
+                      >
+                        Submit Leave Request
+                      </button>
+                    </div>
+                  </form>
+                </section>
+              )}
+
+              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+                <h2 className="text-sm font-semibold">
+                  Staff Leave Requests ({data.leaveRequests.length})
+                </h2>
+                {data.leaveRequests.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+                    No leave requests submitted yet.
+                  </p>
+                ) : (
+                  <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
+                    {data.leaveRequests.map((lv) => (
+                      <div key={lv.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-xs">
+                        <div>
+                          <p className="font-semibold">
+                            {lv.staffName} · <span className="font-mono">{lv.fromDate}</span> to{' '}
+                            <span className="font-mono">{lv.toDate}</span>
+                          </p>
+                          <p className="mt-0.5 text-neutral-500 dark:text-neutral-400">
+                            {lv.reason} · Status: <span className="capitalize font-medium">{lv.status}</span>
+                          </p>
+                        </div>
+                        {canReviewLeaves && lv.status === 'pending' && (
+                          <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void reviewLeaveRequestRecord(
+                                  data.institute.id,
+                                  lv,
+                                  { uid: actorUid, name: actorName, role: roleName },
+                                  'approved',
+                                ).then(onChanged);
+                              }}
+                              className="rounded-lg bg-[#3F6038] px-3 py-1.5 text-xs font-semibold text-white"
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                void reviewLeaveRequestRecord(
+                                  data.institute.id,
+                                  lv,
+                                  { uid: actorUid, name: actorName, role: roleName },
+                                  'rejected',
+                                ).then(onChanged);
+                              }}
+                              className="rounded-lg border border-neutral-300 px-3 py-1.5 text-xs dark:border-neutral-700"
+                            >
+                              Reject
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
                   </div>
-                  <textarea
-                    required
-                    rows={3}
-                    placeholder="Reason for leave *"
-                    value={leaveReason}
-                    onChange={(e) => setLeaveReason(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                  />
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="w-full min-h-[40px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white"
-                  >
-                    Submit Leave Request
-                  </button>
-                </form>
+                )}
               </section>
-            )}
-          </div>
+            </>
+          )}
         </div>
       )}
 
       {mode === 'reports' && (
-        <div className="space-y-6">
-          <section className="rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-[#171717]">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="text-sm font-semibold">Operational & Financial Summary</h2>
-                <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                  Exports neutralize spreadsheet formula prefixes and only include authorised institute records.
-                </p>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {canViewReports && (
-                  <button
-                    type="button"
-                    onClick={handleExportFeesCsv}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border border-neutral-300 px-3.5 py-2 text-xs font-semibold hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
-                  >
-                    <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                    Export Fee Ledger CSV
-                  </button>
-                )}
-                {canUseAiDraft && (
-                  <button
-                    type="button"
-                    disabled={aiSummarizing}
-                    onClick={() => void handleSummarizeReportAi()}
-                    className="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg bg-[#204E72] px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-50"
-                  >
-                    <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                    {aiSummarizing ? 'Summarizing...' : 'AI Summary (Draft)'}
-                  </button>
-                )}
-              </div>
-            </div>
-
-            {aiReportSummary && (
-              <div className="mt-4 rounded-lg border border-neutral-200 bg-neutral-50 p-4 text-xs leading-relaxed dark:border-neutral-800 dark:bg-[#111111]">
-                <p className="font-semibold text-[#204E72] dark:text-[#B3CCE0]">
-                  AI-Generated Operational Summary (Advisory Only)
-                </p>
-                <p className="mt-1.5 whitespace-pre-line">{aiReportSummary}</p>
-              </div>
+        <section className="rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-[#171717]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-sm font-semibold">Operational & Financial Summary</h2>
+            {canUseAiDraft && (
+              <button
+                type="button"
+                disabled={aiSummarizing}
+                onClick={() => void handleSummarizeReportAi()}
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-neutral-300 px-3.5 py-1.5 text-xs font-semibold hover:bg-neutral-50 disabled:opacity-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
+              >
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                {aiSummarizing ? 'Summarizing...' : 'AI Operational Summary'}
+              </button>
             )}
+          </div>
 
-            <div className="mt-6 grid gap-4 sm:grid-cols-3">
-              <div className="rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
-                <p className="text-xs text-neutral-500">Total Net Billed</p>
-                <p className="mt-1 font-mono text-lg font-bold tabular-nums">
-                  {paiseToInr(data.feeLedgers.reduce((s, l) => s + l.netAmountPaise, 0))}
-                </p>
-              </div>
-              <div className="rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
-                <p className="text-xs text-neutral-500">Total Collected Externally</p>
-                <p className="mt-1 font-mono text-lg font-bold tabular-nums text-[#3F6038] dark:text-[#B0C9AB]">
-                  {paiseToInr(data.feeLedgers.reduce((s, l) => s + l.paidAmountPaise, 0))}
-                </p>
-              </div>
-              <div className="rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
-                <p className="text-xs text-neutral-500">Outstanding Balance</p>
-                <p className="mt-1 font-mono text-lg font-bold tabular-nums">
-                  {paiseToInr(data.feeLedgers.reduce((s, l) => s + l.balancePaise, 0))}
-                </p>
-              </div>
+          {aiReportSummary && (
+            <div className="mt-4 rounded-lg border border-neutral-200 bg-neutral-50 p-4 text-xs leading-relaxed dark:border-neutral-800 dark:bg-[#111111]">
+              <p className="font-semibold text-[#204E72] dark:text-[#B3CCE0]">
+                Operational Summary (Draft)
+              </p>
+              <p className="mt-1.5 whitespace-pre-line">{aiReportSummary}</p>
             </div>
-          </section>
-        </div>
+          )}
+
+          <div className="mt-6 grid gap-4 sm:grid-cols-3">
+            <div className="rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
+              <p className="text-xs text-neutral-500">Total Net Billed</p>
+              <p className="mt-1 font-mono text-lg font-bold tabular-nums">
+                {paiseToInr(data.feeLedgers.reduce((s, l) => s + l.netAmountPaise, 0))}
+              </p>
+            </div>
+            <div className="rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
+              <p className="text-xs text-neutral-500">Total Collected</p>
+              <p className="mt-1 font-mono text-lg font-bold tabular-nums text-[#3F6038] dark:text-[#B0C9AB]">
+                {paiseToInr(data.feeLedgers.reduce((s, l) => s + l.paidAmountPaise, 0))}
+              </p>
+            </div>
+            <div className="rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
+              <p className="text-xs text-neutral-500">Outstanding Balance</p>
+              <p className="mt-1 font-mono text-lg font-bold tabular-nums">
+                {paiseToInr(data.feeLedgers.reduce((s, l) => s + l.balancePaise, 0))}
+              </p>
+            </div>
+          </div>
+        </section>
       )}
 
       {mode === 'search' && (
@@ -619,7 +722,7 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
               type="search"
               value={globalQuery}
               onChange={(e) => setGlobalQuery(e.target.value)}
-              placeholder="Search students, codes, batches, or receipt numbers within this institute..."
+              placeholder="Search students, codes, batches, or receipt numbers..."
               aria-label="Global workspace search"
               className="w-full rounded-lg border border-neutral-300 bg-white py-2.5 pl-10 pr-4 text-sm focus:border-[#204E72] focus:outline-none dark:border-neutral-700 dark:bg-[#111111]"
             />
@@ -627,7 +730,7 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
 
           {!qLower ? (
             <p className="py-8 text-center text-xs text-neutral-500 dark:text-neutral-400">
-              Enter at least 1 character to search authorised records inside {data.institute.name}.
+              Enter at least 1 character to search records inside {data.institute.name}.
             </p>
           ) : (
             <div className="mt-6 grid gap-6 md:grid-cols-3">
@@ -678,92 +781,124 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
       )}
 
       {mode === 'institute' && (
-        <div className="space-y-8">
-          {/* Institute Profile & Branches */}
-          <div className="grid gap-6 lg:grid-cols-12">
-            {canManageInstitute && (
-              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] lg:col-span-6">
-                <h2 className="text-sm font-semibold">Institute Workspace Settings</h2>
-                <form onSubmit={(e) => void handleSaveInstitute(e)} className="mt-4 space-y-3">
+        <div className="space-y-5">
+          <div className="flex flex-wrap gap-1 rounded-lg border border-neutral-200 bg-white p-1 dark:border-neutral-800 dark:bg-[#171717]">
+            {(
+              [
+                { id: 'settings', label: 'Settings' },
+                { id: 'branches', label: `Branches (${data.branches.length})` },
+                { id: 'invites', label: `Invitations (${data.invites.length})` },
+                { id: 'roles', label: `Custom Roles (${data.customRoles.length})` },
+                { id: 'plans', label: 'Plans' },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  setInstTab(t.id);
+                  setShowDrawer(false);
+                }}
+                className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition ${
+                  instTab === t.id
+                    ? 'bg-[#204E72] text-white'
+                    : 'text-neutral-600 hover:text-neutral-900 dark:text-neutral-300 dark:hover:text-white'
+                }`}
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+
+          {instTab === 'settings' && (
+            <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="text-sm font-semibold">Institute Workspace Settings</h2>
+              {canManageInstitute ? (
+                <form onSubmit={(e) => void handleSaveInstitute(e)} className="mt-4 grid gap-3 sm:grid-cols-2">
                   <input
                     type="text"
                     required
                     value={instName}
                     onChange={(e) => setInstName(e.target.value)}
                     placeholder="Institute Name"
-                    className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                    className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111] sm:col-span-2"
                   />
-                  <div className="grid grid-cols-2 gap-3">
-                    <input
-                      type="text"
-                      required
-                      value={instBranch}
-                      onChange={(e) => setInstBranch(e.target.value)}
-                      placeholder="Primary Branch"
-                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                    <input
-                      type="text"
-                      required
-                      value={instSession}
-                      onChange={(e) => setInstSession(e.target.value)}
-                      placeholder="Academic Session"
-                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-3">
-                    <input
-                      type="tel"
-                      value={instPhone}
-                      onChange={(e) => setInstPhone(e.target.value)}
-                      placeholder="Phone"
-                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                    <input
-                      type="email"
-                      value={instEmail}
-                      onChange={(e) => setInstEmail(e.target.value)}
-                      placeholder="Contact Email"
-                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    required
+                    value={instBranch}
+                    onChange={(e) => setInstBranch(e.target.value)}
+                    placeholder="Primary Branch"
+                    className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                  />
+                  <input
+                    type="text"
+                    required
+                    value={instSession}
+                    onChange={(e) => setInstSession(e.target.value)}
+                    placeholder="Academic Session"
+                    className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                  />
+                  <input
+                    type="tel"
+                    value={instPhone}
+                    onChange={(e) => setInstPhone(e.target.value)}
+                    placeholder="Phone"
+                    className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                  />
+                  <input
+                    type="email"
+                    value={instEmail}
+                    onChange={(e) => setInstEmail(e.target.value)}
+                    placeholder="Contact Email"
+                    className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                  />
                   <input
                     type="text"
                     value={instAddress}
                     onChange={(e) => setInstAddress(e.target.value)}
                     placeholder="Address"
-                    className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                    className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111] sm:col-span-2"
                   />
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="min-h-[40px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white"
-                  >
-                    Save Institute Settings
-                  </button>
-                </form>
-              </section>
-            )}
-
-            <section
-              className={`rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] ${
-                canManageInstitute ? 'lg:col-span-6' : 'lg:col-span-12'
-              }`}
-            >
-              <h2 className="text-sm font-semibold">Branches ({data.branches.length})</h2>
-              <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
-                {data.branches.map((br) => (
-                  <div key={br.id} className="py-2 text-xs">
-                    <span className="font-semibold">{br.name}</span> ·{' '}
-                    <span className="font-mono text-[#204E72] dark:text-[#B3CCE0]">{br.code}</span>
-                    {br.headName ? ` · Head: ${br.headName}` : ''}
+                  <div className="sm:col-span-2">
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white"
+                    >
+                      Save Institute Settings
+                    </button>
                   </div>
-                ))}
-              </div>
-              {canManageBranches && (
-                <form onSubmit={(e) => void handleAddBranch(e)} className="mt-4 space-y-2.5 border-t border-neutral-200 pt-4 dark:border-neutral-800">
-                  <p className="text-xs font-semibold">Add Additional Branch</p>
-                  <div className="grid grid-cols-2 gap-2">
+                </form>
+              ) : (
+                <dl className="mt-4 grid gap-3 text-xs sm:grid-cols-2">
+                  <div>
+                    <dt className="text-neutral-500">Institute</dt>
+                    <dd className="font-semibold">{data.institute.name}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-neutral-500">Primary Branch</dt>
+                    <dd className="font-semibold">{data.institute.branchName}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-neutral-500">Session</dt>
+                    <dd className="font-semibold">{data.institute.sessionLabel}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-neutral-500">Org Code</dt>
+                    <dd className="font-mono font-semibold">{data.institute.orgCode}</dd>
+                  </div>
+                </dl>
+              )}
+            </section>
+          )}
+
+          {instTab === 'branches' && (
+            <div className="space-y-5">
+              {showDrawer && canManageBranches && (
+                <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
+                  <h2 className="text-sm font-semibold">Add Branch</h2>
+                  <form onSubmit={(e) => void handleAddBranch(e)} className="mt-3 grid gap-3 sm:grid-cols-2">
                     <input
                       type="text"
                       required
@@ -780,8 +915,6 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
                       onChange={(e) => setBrCode(e.target.value.toUpperCase())}
                       className="rounded-lg border border-neutral-300 bg-white px-3 py-2 font-mono text-xs uppercase dark:border-neutral-700 dark:bg-[#111111]"
                     />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
                     <input
                       type="text"
                       placeholder="Branch Head Name"
@@ -796,37 +929,48 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
                       onChange={(e) => setBrPhone(e.target.value)}
                       className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
                     />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="min-h-[38px] rounded-lg border border-neutral-300 px-3.5 py-1.5 text-xs font-semibold dark:border-neutral-700"
-                  >
-                    Add Branch
-                  </button>
-                </form>
+                    <div className="sm:col-span-2">
+                      <button
+                        type="submit"
+                        disabled={busy}
+                        className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white"
+                      >
+                        Save Branch
+                      </button>
+                    </div>
+                  </form>
+                </section>
               )}
-            </section>
-          </div>
 
-          {/* Invitations & Custom Roles */}
-          <div className="grid gap-6 lg:grid-cols-12">
-            {canManageMembers && (
-              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] lg:col-span-6">
-                <h2 className="text-sm font-semibold">Invite Staff or Parent Member</h2>
-                <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                  Invitations are bound strictly to the recipient&apos;s verified Google email.
-                </p>
-                <form onSubmit={(e) => void handleInviteMember(e)} className="mt-4 space-y-3">
-                  <input
-                    type="email"
-                    required
-                    placeholder="Verified Google Email Address *"
-                    value={invEmail}
-                    onChange={(e) => setInvEmail(e.target.value)}
-                    className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                  />
-                  <div className="grid grid-cols-2 gap-2">
+              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+                <h2 className="text-sm font-semibold">Branches ({data.branches.length})</h2>
+                <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
+                  {data.branches.map((br) => (
+                    <div key={br.id} className="py-2.5 text-xs">
+                      <span className="font-semibold">{br.name}</span> ·{' '}
+                      <span className="font-mono text-[#204E72] dark:text-[#B3CCE0]">{br.code}</span>
+                      {br.headName ? ` · Head: ${br.headName}` : ''}
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </div>
+          )}
+
+          {instTab === 'invites' && (
+            <div className="space-y-5">
+              {showDrawer && canManageMembers && (
+                <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
+                  <h2 className="text-sm font-semibold">Invite Staff or Parent Member</h2>
+                  <form onSubmit={(e) => void handleInviteMember(e)} className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <input
+                      type="email"
+                      required
+                      placeholder="Verified Email Address *"
+                      value={invEmail}
+                      onChange={(e) => setInvEmail(e.target.value)}
+                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111] sm:col-span-2"
+                    />
                     <input
                       type="text"
                       required
@@ -849,224 +993,246 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
                       <option value="receptionist">Receptionist</option>
                       <option value="custom">Custom Role</option>
                     </select>
-                  </div>
-                  {invRole === 'custom' && (
-                    <select
-                      required
-                      value={invCustomRoleId}
-                      onChange={(e) => setInvCustomRoleId(e.target.value)}
-                      aria-label="Select custom role"
-                      className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    >
-                      <option value="">Select Custom Role Template...</option>
-                      {data.customRoles.map((cr) => (
-                        <option key={cr.id} value={cr.id}>
-                          {cr.name} (based on {cr.baseRole})
-                        </option>
-                      ))}
-                    </select>
-                  )}
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="w-full min-h-[40px] rounded-lg bg-[#204E72] px-4 py-2 text-xs font-semibold text-white"
-                  >
-                    Create Verified Invitation
-                  </button>
-                </form>
-
-                {data.invites.length > 0 && (
-                  <div className="mt-5 border-t border-neutral-200 pt-4 dark:border-neutral-800">
-                    <h3 className="text-xs font-semibold">Recent Invitations ({data.invites.length})</h3>
-                    <div className="mt-2 divide-y divide-neutral-100 dark:divide-neutral-800">
-                      {data.invites.map((inv) => (
-                        <div key={inv.id} className="flex items-center justify-between gap-2 py-2 text-xs">
-                          <div>
-                            <p className="font-mono">{inv.email}</p>
-                            <p className="text-neutral-500">
-                              {inv.customRoleName || inv.role} · {inv.status}
-                            </p>
-                          </div>
-                          {inv.status === 'pending' && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                void revokeInviteRecord(data.institute.id, inv.id, {
-                                  uid: actorUid,
-                                  name: actorName,
-                                  role: roleName,
-                                }).then(onChanged);
-                              }}
-                              className="text-xs text-red-600 hover:underline dark:text-red-400"
-                            >
-                              Revoke
-                            </button>
-                          )}
-                        </div>
-                      ))}
+                    {invRole === 'custom' && (
+                      <select
+                        required
+                        value={invCustomRoleId}
+                        onChange={(e) => setInvCustomRoleId(e.target.value)}
+                        aria-label="Select custom role"
+                        className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111] sm:col-span-2"
+                      >
+                        <option value="">Select Custom Role Template...</option>
+                        {data.customRoles.map((cr) => (
+                          <option key={cr.id} value={cr.id}>
+                            {cr.name} (based on {cr.baseRole})
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    <div className="sm:col-span-2">
+                      <button
+                        type="submit"
+                        disabled={busy}
+                        className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white"
+                      >
+                        Send Invitation
+                      </button>
                     </div>
-                  </div>
-                )}
-              </section>
-            )}
+                  </form>
+                </section>
+              )}
 
-            {canManageCustomRoles && (
-              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717] lg:col-span-6">
-                <h2 className="text-sm font-semibold">Custom Role Builder (RBAC Matrix)</h2>
-                <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                  Start from a base template and restrict or select explicit module permissions.
-                </p>
-                <form onSubmit={(e) => void handleCreateCustomRole(e)} className="mt-4 space-y-3">
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      required
-                      placeholder="Custom Role Name *"
-                      value={crName}
-                      onChange={(e) => setCrName(e.target.value)}
-                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    />
-                    <select
-                      value={crBaseRole}
-                      onChange={(e) => {
-                        const base = e.target.value as BaseCustomRole;
-                        setCrBaseRole(base);
-                        setCrPerms(getBaseRolePermissions(base));
-                      }}
-                      aria-label="Base role template"
-                      className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                    >
-                      <option value="teacher">Base: Teacher</option>
-                      <option value="manager">Base: Manager</option>
-                      <option value="accountant">Base: Accountant</option>
-                      <option value="receptionist">Base: Receptionist</option>
-                      <option value="admin">Base: Admin</option>
-                    </select>
-                  </div>
-                  <div className="max-h-48 space-y-1.5 overflow-y-auto rounded-lg border border-neutral-200 p-3 dark:border-neutral-800">
-                    {ALL_PERMISSIONS.map((perm) => (
-                      <label key={perm.key} className="flex items-center gap-2 text-xs">
-                        <input
-                          type="checkbox"
-                          checked={crPerms.includes(perm.key)}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setCrPerms((prev) => [...prev, perm.key]);
-                            } else {
-                              setCrPerms((prev) => prev.filter((p) => p !== perm.key));
-                            }
-                          }}
-                        />
-                        <span>
-                          <span className="font-medium">{perm.module}:</span> {perm.label}
-                        </span>
-                      </label>
+              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+                <h2 className="text-sm font-semibold">Invitations ({data.invites.length})</h2>
+                {data.invites.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+                    No invitations sent yet.
+                  </p>
+                ) : (
+                  <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
+                    {data.invites.map((inv) => (
+                      <div key={inv.id} className="flex items-center justify-between gap-2 py-2.5 text-xs">
+                        <div>
+                          <p className="font-mono">{inv.email}</p>
+                          <p className="text-neutral-500">
+                            {inv.customRoleName || inv.role} · {inv.status}
+                          </p>
+                        </div>
+                        {inv.status === 'pending' && canManageMembers && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              void revokeInviteRecord(data.institute.id, inv.id, {
+                                uid: actorUid,
+                                name: actorName,
+                                role: roleName,
+                              }).then(onChanged);
+                            }}
+                            className="text-xs text-red-600 hover:underline dark:text-red-400"
+                          >
+                            Revoke
+                          </button>
+                        )}
+                      </div>
                     ))}
                   </div>
-                  <button
-                    type="submit"
-                    disabled={busy}
-                    className="w-full min-h-[40px] rounded-lg border border-neutral-300 px-4 py-2 text-xs font-semibold hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
-                  >
-                    Save Custom Role Template
-                  </button>
-                </form>
-              </section>
-            )}
-          </div>
-
-          {/* INR Plan Preview Matrix (Preview Only — No Live Billing) */}
-          <section className="rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-[#171717]">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-sm font-semibold">
-                  Subscription Plans (Preview Only — 100% Free Active)
-                </h2>
-                <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                  Active plan: <span className="font-semibold">{PLAN_CATALOG[data.institute.planTier].label}</span>. Paid INR tiers are shown for planning preview only; no card or billing is connected.
-                </p>
-              </div>
-            </div>
-
-            <div className="mt-4 grid gap-4 md:grid-cols-3">
-              {(['starter_free', 'growth_inr', 'multi_branch_pro'] as PlanTier[]).map((tierId) => {
-                const plan = PLAN_CATALOG[tierId];
-                const isCurrent = data.institute.planTier === tierId;
-                return (
-                  <div
-                    key={tierId}
-                    className={`flex flex-col justify-between rounded-xl border p-4 ${
-                      isCurrent
-                        ? 'border-[#204E72] bg-[#B3CCE0]/10 dark:border-[#B3CCE0]/60 dark:bg-[#204E72]/20'
-                        : 'border-neutral-200 dark:border-neutral-800'
-                    }`}
-                  >
-                    <div>
-                      <p className="text-sm font-semibold">{plan.label}</p>
-                      <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                        {plan.audience}
-                      </p>
-                      <p className="mt-3 font-mono text-lg font-bold">{plan.monthlyInrLabel}</p>
-                      <ul className="mt-3 space-y-1.5 text-xs text-neutral-600 dark:text-neutral-300">
-                        <li>· {plan.studentLimitLabel}</li>
-                        <li>· {plan.branchLimitLabel}</li>
-                        {plan.highlights.map((h) => (
-                          <li key={h}>· {h}</li>
-                        ))}
-                      </ul>
-                    </div>
-
-                    {canManageInstitute && !isCurrent && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => {
-                          setBusy(true);
-                          void requestPreviewPlanChange(data.institute, tierId, actorUid, planNotes)
-                            .then(async () => {
-                              const list = await listOwnPlanPreviewRequests(actorUid);
-                              setOwnPlanReqs(list);
-                              setFeedback({
-                                type: 'ok',
-                                text: `Submitted preview plan request (${plan.label}) for Super Admin review.`,
-                              });
-                            })
-                            .catch((err) =>
-                              setFeedback({
-                                type: 'err',
-                                text: err instanceof Error ? err.message : 'Unable to submit request.',
-                              }),
-                            )
-                            .finally(() => setBusy(false));
-                        }}
-                        className="mt-4 min-h-[38px] rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
-                      >
-                        Request Preview Review
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {canManageInstitute && (
-              <div className="mt-4">
-                <input
-                  type="text"
-                  value={planNotes}
-                  onChange={(e) => setPlanNotes(e.target.value)}
-                  placeholder="Optional note for Super Admin plan preview request..."
-                  className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
-                />
-                {ownPlanReqs.length > 0 && (
-                  <p className="mt-2 text-xs text-neutral-500">
-                    Your recent plan preview requests:{' '}
-                    {ownPlanReqs.map((r) => `${r.requestedPlan} (${r.status})`).join(' · ')}
-                  </p>
                 )}
+              </section>
+            </div>
+          )}
+
+          {instTab === 'roles' && (
+            <div className="space-y-5">
+              {showDrawer && canManageCustomRoles && (
+                <section className="rounded-xl border border-[#204E72]/30 bg-white p-5 dark:border-neutral-700 dark:bg-[#171717]">
+                  <h2 className="text-sm font-semibold">Custom Role Builder</h2>
+                  <form onSubmit={(e) => void handleCreateCustomRole(e)} className="mt-3 space-y-3">
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <input
+                        type="text"
+                        required
+                        placeholder="Custom Role Name *"
+                        value={crName}
+                        onChange={(e) => setCrName(e.target.value)}
+                        className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                      />
+                      <select
+                        value={crBaseRole}
+                        onChange={(e) => {
+                          const base = e.target.value as BaseCustomRole;
+                          setCrBaseRole(base);
+                          setCrPerms(getBaseRolePermissions(base));
+                        }}
+                        aria-label="Base role template"
+                        className="rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                      >
+                        <option value="teacher">Base: Teacher</option>
+                        <option value="manager">Base: Manager</option>
+                        <option value="accountant">Base: Accountant</option>
+                        <option value="receptionist">Base: Receptionist</option>
+                        <option value="admin">Base: Admin</option>
+                      </select>
+                    </div>
+                    <div className="max-h-52 space-y-1.5 overflow-y-auto rounded-lg border border-neutral-200 p-3 dark:border-neutral-800">
+                      {ALL_PERMISSIONS.map((perm) => (
+                        <label key={perm.key} className="flex items-center gap-2 text-xs">
+                          <input
+                            type="checkbox"
+                            checked={crPerms.includes(perm.key)}
+                            onChange={(e) => {
+                              if (e.target.checked) {
+                                setCrPerms((prev) => [...prev, perm.key]);
+                              } else {
+                                setCrPerms((prev) => prev.filter((p) => p !== perm.key));
+                              }
+                            }}
+                          />
+                          <span>
+                            <span className="font-medium">{perm.module}:</span> {perm.label}
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                    <button
+                      type="submit"
+                      disabled={busy}
+                      className="min-h-[40px] rounded-lg bg-[#204E72] px-5 py-2 text-xs font-semibold text-white"
+                    >
+                      Save Custom Role Template
+                    </button>
+                  </form>
+                </section>
+              )}
+
+              <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
+                <h2 className="text-sm font-semibold">Custom Roles ({data.customRoles.length})</h2>
+                {data.customRoles.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-neutral-500 dark:text-neutral-400">
+                    No custom roles created yet.
+                  </p>
+                ) : (
+                  <div className="mt-3 divide-y divide-neutral-100 dark:divide-neutral-800">
+                    {data.customRoles.map((cr) => (
+                      <div key={cr.id} className="py-2.5 text-xs">
+                        <p className="font-semibold">{cr.name}</p>
+                        <p className="mt-0.5 text-neutral-500 dark:text-neutral-400">
+                          Base: {cr.baseRole} · {cr.permissions.length} permissions enabled
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </div>
+          )}
+
+          {instTab === 'plans' && (
+            <section className="rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-[#171717]">
+              <h2 className="text-sm font-semibold">Subscription Plans</h2>
+              <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                Active plan: <span className="font-semibold">{PLAN_CATALOG[data.institute.planTier].label}</span>. Paid tiers are preview-only with no active billing.
+              </p>
+
+              <div className="mt-4 grid gap-4 md:grid-cols-3">
+                {(['starter_free', 'growth_inr', 'multi_branch_pro'] as PlanTier[]).map((tierId) => {
+                  const plan = PLAN_CATALOG[tierId];
+                  const isCurrent = data.institute.planTier === tierId;
+                  return (
+                    <div
+                      key={tierId}
+                      className={`flex flex-col justify-between rounded-xl border p-4 ${
+                        isCurrent
+                          ? 'border-[#204E72] bg-[#B3CCE0]/10 dark:border-[#B3CCE0]/60 dark:bg-[#204E72]/20'
+                          : 'border-neutral-200 dark:border-neutral-800'
+                      }`}
+                    >
+                      <div>
+                        <p className="text-sm font-semibold">{plan.label}</p>
+                        <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
+                          {plan.audience}
+                        </p>
+                        <p className="mt-3 font-mono text-lg font-bold">{plan.monthlyInrLabel}</p>
+                        <ul className="mt-3 space-y-1.5 text-xs text-neutral-600 dark:text-neutral-300">
+                          <li>· {plan.studentLimitLabel}</li>
+                          <li>· {plan.branchLimitLabel}</li>
+                          {plan.highlights.map((h) => (
+                            <li key={h}>· {h}</li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      {canManageInstitute && !isCurrent && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => {
+                            setBusy(true);
+                            void requestPreviewPlanChange(data.institute, tierId, actorUid, planNotes)
+                              .then(async () => {
+                                const list = await listOwnPlanPreviewRequests(actorUid);
+                                setOwnPlanReqs(list);
+                                setFeedback({
+                                  type: 'ok',
+                                  text: `Submitted preview plan request (${plan.label}).`,
+                                });
+                              })
+                              .catch((err) =>
+                                setFeedback({
+                                  type: 'err',
+                                  text: err instanceof Error ? err.message : 'Unable to submit request.',
+                                }),
+                              )
+                              .finally(() => setBusy(false));
+                          }}
+                          className="mt-4 min-h-[38px] rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800"
+                        >
+                          Request Preview Review
+                        </button>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
-            )}
-          </section>
+
+              {canManageInstitute && (
+                <div className="mt-4">
+                  <input
+                    type="text"
+                    value={planNotes}
+                    onChange={(e) => setPlanNotes(e.target.value)}
+                    placeholder="Optional note for plan preview request..."
+                    className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs dark:border-neutral-700 dark:bg-[#111111]"
+                  />
+                  {ownPlanReqs.length > 0 && (
+                    <p className="mt-2 text-xs text-neutral-500">
+                      Recent requests:{' '}
+                      {ownPlanReqs.map((r) => `${r.requestedPlan} (${r.status})`).join(' · ')}
+                    </p>
+                  )}
+                </div>
+              )}
+            </section>
+          )}
         </div>
       )}
 
@@ -1075,11 +1241,8 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
           <h2 className="text-sm font-semibold">
             Institute Audit Log ({data.auditLogs.length})
           </h2>
-          <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-            Append-only log of sensitive actions. Editing or deleting audit entries is denied by Firestore security rules.
-          </p>
           {data.auditLogs.length === 0 ? (
-            <p className="py-6 text-xs text-neutral-500">No audit entries recorded yet.</p>
+            <p className="py-8 text-center text-sm text-neutral-500">No audit entries recorded yet.</p>
           ) : (
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -1119,64 +1282,69 @@ export const GovernanceAndAdminView: React.FC<GovernanceAdminProps> = ({
       )}
 
       {mode === 'privacy' && (
-        <div className="space-y-6">
-          <section className="rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-[#171717]">
-            <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
-              Privacy Notice & India DPDP Act 2023 Baseline
-            </h2>
-            <p className="mt-2 text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">
-              EduMan collects only minimum data needed for institute operations (student profiles, verified guardian links, attendance, external fee receipts, and academic schedules). Student records are never used to train external AI models, no student-facing public directories exist, and all parent access requires verified staff linking plus guardian consent. Retention schedules and grievance processes documented here are operational baselines subject to qualified Indian DPDP legal review before broad commercial launch.
-            </p>
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => {
-                  setBusy(true);
-                  void updateUserProfileSettings(actorUid, { acceptDpdpNotice: true })
-                    .then(async () => {
-                      await onChanged();
-                      setFeedback({ type: 'ok', text: 'Recorded your DPDP privacy notice acknowledgement.' });
-                    })
-                    .finally(() => setBusy(false));
-                }}
-                className="min-h-[40px] rounded-lg bg-[#3F6038] px-4 py-2 text-xs font-semibold text-white"
-              >
-                {userProfile.dpdpNoticeAcceptedAt
-                  ? 'Privacy Notice Acknowledged'
-                  : 'Acknowledge Privacy Notice'}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (
-                    typeof window !== 'undefined' &&
-                    userProfile.activeInstituteId !== undefined
-                  ) {
-                    void deleteOwnUserAccountProfile(actorUid)
-                      .then(() => signOut(auth))
-                      .catch((err) =>
-                        setFeedback({
-                          type: 'err',
-                          text: err instanceof Error ? err.message : 'Unable to delete profile.',
-                        }),
-                      );
-                  }
-                }}
-                className="min-h-[40px] rounded-lg border border-red-300 px-4 py-2 text-xs font-medium text-red-700 hover:bg-red-50 dark:border-red-900/60 dark:text-red-300"
-              >
-                Delete My Personal Profile & Sign Out
-              </button>
-            </div>
-          </section>
-        </div>
+        <section className="rounded-xl border border-neutral-200 bg-white p-6 dark:border-neutral-800 dark:bg-[#171717]">
+          <h2 className="text-sm font-semibold text-[#0E324D] dark:text-white">
+            Privacy Notice & Account Controls
+          </h2>
+          <p className="mt-2 text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">
+            EduMan stores only the minimum operational records required to run your institute — student profiles, verified guardian links, attendance registers, external payment receipts, and academic schedules. Student records are never used to train external AI models, no student-facing public directories exist, and all parent access requires staff verification and recorded guardian consent.
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                setBusy(true);
+                void updateUserProfileSettings(actorUid, { acceptDpdpNotice: true })
+                  .then(async () => {
+                    await onChanged();
+                    setFeedback({ type: 'ok', text: 'Privacy notice acknowledgement recorded.' });
+                  })
+                  .finally(() => setBusy(false));
+              }}
+              className="min-h-[40px] rounded-lg bg-[#3F6038] px-4 py-2 text-xs font-semibold text-white"
+            >
+              {userProfile.dpdpNoticeAcceptedAt
+                ? 'Privacy Notice Acknowledged'
+                : 'Acknowledge Privacy Notice'}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (isDemoInstitute(data.institute.id)) {
+                  setFeedback({
+                    type: 'ok',
+                    text: 'Sample preview profiles reset automatically when you exit the Guest Tour.',
+                  });
+                  return;
+                }
+                if (
+                  typeof window !== 'undefined' &&
+                  userProfile.activeInstituteId !== undefined
+                ) {
+                  void deleteOwnUserAccountProfile(actorUid)
+                    .then(() => signOut(auth))
+                    .catch((err) =>
+                      setFeedback({
+                        type: 'err',
+                        text: err instanceof Error ? err.message : 'Unable to delete profile.',
+                      }),
+                    );
+                }
+              }}
+              className="min-h-[40px] rounded-lg border border-red-300 px-4 py-2 text-xs font-medium text-red-700 hover:bg-red-50 dark:border-red-900/60 dark:text-red-300"
+            >
+              Delete My Personal Profile & Sign Out
+            </button>
+          </div>
+        </section>
       )}
 
       {mode === 'superadmin' && isSuperAdmin && (
         <div className="space-y-6">
           <section className="rounded-xl border border-neutral-200 bg-white p-5 dark:border-neutral-800 dark:bg-[#171717]">
             <h2 className="text-sm font-semibold">
-              Platform Institutes Oversight ({saInstitutes.length})
+              Platform Institutes ({saInstitutes.length})
             </h2>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full text-left text-xs">

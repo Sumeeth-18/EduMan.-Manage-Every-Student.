@@ -60,6 +60,19 @@ import type {
   WeekdayShort,
 } from './types';
 import {
+  createFreshDemoState,
+  DEMO_INSTITUTE_ID,
+  DEMO_PARENT_UID,
+  DEMO_STAFF_UID,
+  getDemoActor,
+  getDemoMembership,
+  getDemoUserProfile,
+  isDemoInstitute,
+  projectDemoDatasetForPerspective,
+  type DemoStoreState,
+  type GuestPerspective,
+} from './demo-data';
+import {
   branchCreateSchema,
   calculateLedgerTotals,
   computeExamGrade,
@@ -73,6 +86,66 @@ import {
 } from './validation';
 
 const SUPER_ADMIN_EMAIL = 'sumeeth.develops@gmail.com';
+
+let demoStore: DemoStoreState | null = null;
+
+function getDemoStore(): DemoStoreState {
+  if (!demoStore) {
+    demoStore = createFreshDemoState();
+  }
+  return demoStore;
+}
+
+export function resetDemoWorkspace(): void {
+  demoStore = createFreshDemoState();
+}
+
+export function getDemoWorkspaceDataset(perspective: GuestPerspective): WorkspaceDataset {
+  return projectDemoDatasetForPerspective(getDemoStore(), perspective);
+}
+
+export function getDemoSessionContext(perspective: GuestPerspective) {
+  const store = getDemoStore();
+  return {
+    actor: getDemoActor(perspective),
+    userProfile: getDemoUserProfile(perspective),
+    membership: getDemoMembership(store, perspective),
+    dataset: projectDemoDatasetForPerspective(store, perspective),
+  };
+}
+
+export { DEMO_INSTITUTE_ID, isDemoInstitute, type GuestPerspective };
+
+function syncDemoStudentLinkedParents(studentId: string): string[] {
+  const store = getDemoStore();
+  const verifiedUids = Array.from(
+    new Set(
+      store.parentLinks
+        .filter((l) => l.studentId === studentId && l.verificationStatus === 'verified' && l.dpdpConsentCaptured)
+        .map((l) => l.parentUid),
+    ),
+  ).slice(0, 6);
+
+  store.students = store.students.map((s) =>
+    s.id === studentId ? { ...s, linkedParentUids: verifiedUids } : s,
+  );
+  store.feeLedgers = store.feeLedgers.map((l) =>
+    l.studentId === studentId ? { ...l, linkedParentUids: verifiedUids } : l,
+  );
+  store.feePayments = store.feePayments.map((p) =>
+    p.studentId === studentId ? { ...p, linkedParentUids: verifiedUids } : p,
+  );
+  store.examMarks = store.examMarks.map((m) =>
+    m.studentId === studentId ? { ...m, linkedParentUids: verifiedUids } : m,
+  );
+  store.attendanceEntries = store.attendanceEntries.map((e) =>
+    e.studentId === studentId ? { ...e, linkedParentUids: verifiedUids } : e,
+  );
+  store.parentQueries = store.parentQueries.map((q) =>
+    q.studentId === studentId ? { ...q, linkedParentUids: verifiedUids } : q,
+  );
+  return verifiedUids;
+}
 
 function stripUndefined<T extends Record<string, unknown>>(obj: T): DocumentData {
   const out: DocumentData = {};
@@ -119,6 +192,24 @@ export async function logAuditEvent(params: {
   reason?: string;
 }): Promise<void> {
   const logId = makeId('aud');
+  if (isDemoInstitute(params.instituteId)) {
+    const store = getDemoStore();
+    store.auditLogs.unshift({
+      id: logId,
+      organisationId: params.instituteId,
+      actorUid: params.actorUid,
+      actorName: params.actorName.slice(0, 120),
+      actorRole: params.actorRole.slice(0, 40),
+      action: params.action.slice(0, 80),
+      targetType: params.targetType.slice(0, 60),
+      targetId: params.targetId.slice(0, 128),
+      outcome: params.outcome,
+      reason: params.reason ? params.reason.slice(0, 240) : undefined,
+      summary: params.summary.slice(0, 320),
+      createdAt: new Date().toISOString(),
+    });
+    return;
+  }
   const path = `institutes/${params.instituteId}/auditLogs/${logId}`;
   try {
     await setDoc(
@@ -206,6 +297,9 @@ export async function updateUserProfileSettings(
     acceptDpdpNotice?: boolean;
   },
 ): Promise<void> {
+  if (uid === DEMO_STAFF_UID || uid === DEMO_PARENT_UID) {
+    return;
+  }
   const path = `userProfiles/${uid}`;
   try {
     const payload: Record<string, unknown> = { updatedAt: serverTimestamp() };
@@ -228,6 +322,9 @@ export async function updateUserProfileSettings(
 }
 
 export async function deleteOwnUserAccountProfile(uid: string): Promise<void> {
+  if (uid === DEMO_STAFF_UID || uid === DEMO_PARENT_UID) {
+    throw new Error('Sample preview profiles reset automatically when you exit the Guest Tour.');
+  }
   try {
     await deleteDoc(doc(db, 'userProfiles', uid));
   } catch (err) {
@@ -452,6 +549,31 @@ export async function updateInstituteSettings(
     address?: string;
   },
 ): Promise<void> {
+  if (isDemoInstitute(instituteId)) {
+    const store = getDemoStore();
+    store.institute = {
+      ...store.institute,
+      name: updates.name.trim().slice(0, 140),
+      branchName: updates.branchName.trim().slice(0, 120),
+      sessionLabel: updates.sessionLabel.trim().slice(0, 64),
+      phone: updates.phone?.trim().slice(0, 32) ?? '',
+      email: updates.email?.trim().slice(0, 200) ?? '',
+      address: updates.address?.trim().slice(0, 280) ?? '',
+      updatedAt: new Date().toISOString(),
+    };
+    await logAuditEvent({
+      instituteId,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: 'INSTITUTE_UPDATED',
+      targetType: 'institute',
+      targetId: instituteId,
+      outcome: 'success',
+      summary: `Updated institute settings (${updates.name})`,
+    });
+    return;
+  }
   const path = `institutes/${instituteId}`;
   try {
     await updateDoc(
@@ -741,6 +863,31 @@ export async function createBranchRecord(
 ): Promise<void> {
   const parsed = branchCreateSchema.parse({ ...raw, code: normalizeOrgCode(raw.code) });
   const id = makeId('br');
+  if (isDemoInstitute(instituteId)) {
+    getDemoStore().branches.push({
+      id,
+      organisationId: instituteId,
+      name: parsed.name,
+      code: parsed.code,
+      address: parsed.address || undefined,
+      phone: parsed.phone || undefined,
+      headName: parsed.headName || undefined,
+      status: 'active',
+      createdAt: new Date().toISOString(),
+    });
+    await logAuditEvent({
+      instituteId,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: 'BRANCH_CREATED',
+      targetType: 'branch',
+      targetId: id,
+      outcome: 'success',
+      summary: `Added branch ${parsed.name} (${parsed.code})`,
+    });
+    return;
+  }
   try {
     await setDoc(
       doc(db, 'institutes', instituteId, 'branches', id),
@@ -783,6 +930,29 @@ export async function createCustomRoleRecord(
     isSuperAdmin: actor.isSuperAdmin,
   });
   const id = makeId('role');
+  if (isDemoInstitute(instituteId)) {
+    getDemoStore().customRoles.push({
+      id,
+      organisationId: instituteId,
+      name: raw.name.trim().slice(0, 80),
+      baseRole: raw.baseRole,
+      permissions: sanitized,
+      createdByUid: actor.uid,
+      createdAt: new Date().toISOString(),
+    });
+    await logAuditEvent({
+      instituteId,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: 'CUSTOM_ROLE_CREATED',
+      targetType: 'customRole',
+      targetId: id,
+      outcome: 'success',
+      summary: `Created custom role "${raw.name.trim()}" (${sanitized.length} permissions)`,
+    });
+    return;
+  }
   try {
     await setDoc(
       doc(db, 'institutes', instituteId, 'customRoles', id),
@@ -839,6 +1009,35 @@ export async function createMemberInviteRecord(
       : getDefaultPermissionsForRole(parsed.role === 'custom' ? 'teacher' : parsed.role);
 
   const id = makeId('inv');
+  if (isDemoInstitute(institute.id)) {
+    getDemoStore().invites.unshift({
+      id,
+      organisationId: institute.id,
+      instituteName: institute.name,
+      orgCode: institute.orgCode,
+      email: parsed.email.toLowerCase(),
+      displayName: parsed.displayName,
+      role: parsed.role,
+      customRoleId: raw.customRole?.id || undefined,
+      customRoleName: raw.customRole?.name || undefined,
+      permissions,
+      invitedByUid: actor.uid,
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    });
+    await logAuditEvent({
+      instituteId: institute.id,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: 'MEMBER_INVITED',
+      targetType: 'invite',
+      targetId: id,
+      outcome: 'success',
+      summary: `Invited ${parsed.email.toLowerCase()} as ${parsed.role}`,
+    });
+    return;
+  }
   try {
     await setDoc(
       doc(db, 'institutes', institute.id, 'invites', id),
@@ -879,6 +1078,24 @@ export async function revokeInviteRecord(
   inviteId: string,
   actor: { uid: string; name: string; role: string },
 ): Promise<void> {
+  if (isDemoInstitute(instituteId)) {
+    const store = getDemoStore();
+    store.invites = store.invites.map((inv) =>
+      inv.id === inviteId ? { ...inv, status: 'revoked', updatedAt: new Date().toISOString() } : inv,
+    );
+    await logAuditEvent({
+      instituteId,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: 'INVITE_REVOKED',
+      targetType: 'invite',
+      targetId: inviteId,
+      outcome: 'success',
+      summary: `Revoked pending invitation ${inviteId}`,
+    });
+    return;
+  }
   try {
     await updateDoc(doc(db, 'institutes', instituteId, 'invites', inviteId), {
       status: 'revoked',
@@ -912,6 +1129,34 @@ export async function updateMemberProfileAndStatus(
     status?: 'active' | 'suspended';
   },
 ): Promise<void> {
+  if (isDemoInstitute(instituteId)) {
+    const store = getDemoStore();
+    store.members = store.members.map((m) =>
+      m.uid === member.uid
+        ? {
+            ...m,
+            department: updates.department !== undefined ? updates.department.slice(0, 100) : m.department,
+            qualification: updates.qualification !== undefined ? updates.qualification.slice(0, 140) : m.qualification,
+            subjects: updates.subjects !== undefined ? updates.subjects.slice(0, 200) : m.subjects,
+            phone: updates.phone !== undefined ? updates.phone.slice(0, 32) : m.phone,
+            status: updates.status ?? m.status,
+            updatedAt: new Date().toISOString(),
+          }
+        : m,
+    );
+    await logAuditEvent({
+      instituteId,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: 'MEMBER_UPDATED',
+      targetType: 'member',
+      targetId: member.uid,
+      outcome: 'success',
+      summary: `Updated member ${member.displayName} (${updates.status ?? member.status})`,
+    });
+    return;
+  }
   try {
     const batch = writeBatch(db);
     batch.update(
@@ -959,6 +1204,30 @@ export async function createCourseRecord(
     .map((s) => s.trim())
     .filter(Boolean)
     .slice(0, 25);
+  if (isDemoInstitute(instituteId)) {
+    getDemoStore().courses.push({
+      id,
+      organisationId: instituteId,
+      name: raw.name.trim().slice(0, 120),
+      code: normalizeOrgCode(raw.code),
+      subjects: subjects.length > 0 ? subjects : ['General'],
+      academicSession: raw.academicSession.trim().slice(0, 64),
+      status: 'active',
+      createdAt: new Date().toISOString(),
+    });
+    await logAuditEvent({
+      instituteId,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: 'COURSE_CREATED',
+      targetType: 'course',
+      targetId: id,
+      outcome: 'success',
+      summary: `Created course ${raw.name.trim()}`,
+    });
+    return;
+  }
   try {
     await setDoc(
       doc(db, 'institutes', instituteId, 'courses', id),
@@ -1009,6 +1278,38 @@ export async function createBatchRecord(
 ): Promise<void> {
   const id = makeId('bat');
   const defaultFeePaise = rupeesToPaise(raw.defaultFeeRupees || '0');
+  if (isDemoInstitute(instituteId)) {
+    getDemoStore().batches.push({
+      id,
+      organisationId: instituteId,
+      name: raw.name.trim().slice(0, 120),
+      courseId: raw.courseId || undefined,
+      courseName: raw.courseName.trim().slice(0, 120),
+      subject: raw.subject.trim().slice(0, 120),
+      branchId: raw.branchId || undefined,
+      branchName: raw.branchName || undefined,
+      teacherUid: raw.teacherUid || undefined,
+      teacherName: raw.teacherName.trim().slice(0, 120),
+      room: raw.room?.trim().slice(0, 64) || undefined,
+      scheduleSummary: raw.scheduleSummary?.trim().slice(0, 160) || undefined,
+      academicSession: raw.academicSession.trim().slice(0, 64),
+      defaultFeePaise,
+      status: 'active',
+      createdAt: new Date().toISOString(),
+    });
+    await logAuditEvent({
+      instituteId,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: 'BATCH_CREATED',
+      targetType: 'batch',
+      targetId: id,
+      outcome: 'success',
+      summary: `Created batch ${raw.name.trim()} (${raw.subject})`,
+    });
+    return;
+  }
   try {
     await setDoc(
       doc(db, 'institutes', instituteId, 'batches', id),
@@ -1066,6 +1367,35 @@ export async function createStudentRecord(
     studentCode: normalizeOrgCode(raw.studentCode),
   });
   const id = makeId('stu');
+  if (isDemoInstitute(instituteId)) {
+    getDemoStore().students.unshift({
+      id,
+      organisationId: instituteId,
+      studentCode: parsed.studentCode,
+      fullName: parsed.fullName,
+      batchIds: parsed.batchIds,
+      batchNames: raw.batchNames.slice(0, 20),
+      branchId: raw.branchId || undefined,
+      guardianName: parsed.guardianName || undefined,
+      guardianContact: parsed.guardianContact || undefined,
+      linkedParentUids: [],
+      notes: parsed.notes || undefined,
+      status: 'active',
+      createdAt: new Date().toISOString(),
+    });
+    await logAuditEvent({
+      instituteId,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: 'STUDENT_CREATED',
+      targetType: 'student',
+      targetId: id,
+      outcome: 'success',
+      summary: `Enrolled student ${parsed.fullName} (${parsed.studentCode})`,
+    });
+    return;
+  }
   try {
     await setDoc(
       doc(db, 'institutes', instituteId, 'students', id),
@@ -1156,9 +1486,41 @@ export async function createVerifiedParentLink(
   },
 ): Promise<void> {
   if (!params.dpdpConsentCaptured) {
-    throw new Error('Verifiable guardian DPDP consent must be confirmed before linking.');
+    throw new Error('Verifiable guardian consent must be confirmed before linking.');
   }
   const linkId = makeId('lnk');
+  if (isDemoInstitute(instituteId)) {
+    getDemoStore().parentLinks.unshift({
+      id: linkId,
+      organisationId: instituteId,
+      studentId: params.student.id,
+      studentName: params.student.fullName,
+      studentCode: params.student.studentCode,
+      parentUid: params.parentMember.uid,
+      parentEmail: params.parentMember.email,
+      parentName: params.parentMember.displayName,
+      relationship: params.relationship,
+      verificationStatus: 'verified',
+      verifiedByUid: actor.uid,
+      dpdpConsentCaptured: true,
+      dpdpConsentMethod: params.dpdpConsentMethod.trim().slice(0, 120) || 'Verified guardian consent',
+      scope: params.scope.slice(0, 10),
+      createdAt: new Date().toISOString(),
+    });
+    syncDemoStudentLinkedParents(params.student.id);
+    await logAuditEvent({
+      instituteId,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: 'PARENT_LINK_VERIFIED',
+      targetType: 'parentLink',
+      targetId: linkId,
+      outcome: 'success',
+      summary: `Verified ${params.relationship} link between ${params.parentMember.displayName} and ${params.student.fullName}`,
+    });
+    return;
+  }
   try {
     await setDoc(
       doc(db, 'institutes', instituteId, 'parentLinks', linkId),
@@ -1209,6 +1571,34 @@ export async function revokeParentLinkRecord(
   if (cleanReason.length < 3) {
     throw new Error('A revocation reason (at least 3 characters) is required.');
   }
+  if (isDemoInstitute(instituteId)) {
+    const store = getDemoStore();
+    store.parentLinks = store.parentLinks.map((l) =>
+      l.id === link.id
+        ? {
+            ...l,
+            verificationStatus: 'revoked',
+            verifiedByUid: actor.uid,
+            revocationReason: cleanReason.slice(0, 240),
+            updatedAt: new Date().toISOString(),
+          }
+        : l,
+    );
+    syncDemoStudentLinkedParents(link.studentId);
+    await logAuditEvent({
+      instituteId,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: 'PARENT_LINK_REVOKED',
+      targetType: 'parentLink',
+      targetId: link.id,
+      outcome: 'success',
+      reason: cleanReason.slice(0, 240),
+      summary: `Revoked guardian access for ${link.parentName} on ${link.studentName}`,
+    });
+    return;
+  }
   try {
     await updateDoc(doc(db, 'institutes', instituteId, 'parentLinks', link.id), {
       verificationStatus: 'revoked',
@@ -1240,6 +1630,32 @@ export async function submitProfileCorrectionRequest(
   params: { student: Student; fieldLabel: string; proposedValue: string; reason: string },
 ): Promise<void> {
   const id = makeId('pcr');
+  if (isDemoInstitute(instituteId)) {
+    getDemoStore().profileCorrections.unshift({
+      id,
+      organisationId: instituteId,
+      studentId: params.student.id,
+      studentName: params.student.fullName,
+      requestedByUid: actor.uid,
+      fieldLabel: params.fieldLabel.trim().slice(0, 80),
+      proposedValue: params.proposedValue.trim().slice(0, 240),
+      reason: params.reason.trim().slice(0, 300),
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    });
+    await logAuditEvent({
+      instituteId,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: 'parent',
+      action: 'PROFILE_CORRECTION_REQUESTED',
+      targetType: 'profileCorrectionRequest',
+      targetId: id,
+      outcome: 'success',
+      summary: `Requested correction for ${params.student.fullName} (${params.fieldLabel})`,
+    });
+    return;
+  }
   try {
     await setDoc(doc(db, 'institutes', instituteId, 'profileCorrectionRequests', id), {
       organisationId: instituteId,
@@ -1275,6 +1691,26 @@ export async function reviewProfileCorrectionRequest(
   actor: { uid: string; name: string; role: string },
   decision: 'approved' | 'rejected',
 ): Promise<void> {
+  if (isDemoInstitute(instituteId)) {
+    const store = getDemoStore();
+    store.profileCorrections = store.profileCorrections.map((r) =>
+      r.id === req.id
+        ? { ...r, status: decision, reviewedByUid: actor.uid, updatedAt: new Date().toISOString() }
+        : r,
+    );
+    await logAuditEvent({
+      instituteId,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: `PROFILE_CORRECTION_${decision.toUpperCase()}`,
+      targetType: 'profileCorrectionRequest',
+      targetId: req.id,
+      outcome: 'success',
+      summary: `${decision} correction request for ${req.studentName} (${req.fieldLabel})`,
+    });
+    return;
+  }
   try {
     await updateDoc(doc(db, 'institutes', instituteId, 'profileCorrectionRequests', req.id), {
       status: decision,
@@ -1345,6 +1781,80 @@ export async function saveAttendanceRegister(params: {
     if (e.status === 'present') presentCount += 1;
     else if (e.status === 'absent') absentCount += 1;
     else lateCount += 1;
+  }
+
+  if (isDemoInstitute(instituteId)) {
+    const store = getDemoStore();
+    const nowIso = new Date().toISOString();
+    const existingSessIdx = store.attendanceSessions.findIndex((s) => s.id === sessionId);
+    const updatedSession: AttendanceSession = {
+      id: sessionId,
+      organisationId: instituteId,
+      batchId: batch.id,
+      batchName: batch.name,
+      date,
+      status: targetSessionStatus,
+      totalStudents: entries.length,
+      presentCount,
+      absentCount,
+      lateCount,
+      reviewedByUid: actor.uid,
+      reviewedByName: actor.name,
+      correctionReason: isPostFinalCorrection ? correctionReason!.trim().slice(0, 240) : existingSession?.correctionReason,
+      createdAt: existingSession?.createdAt ?? nowIso,
+      updatedAt: nowIso,
+    };
+    if (existingSessIdx >= 0) {
+      store.attendanceSessions[existingSessIdx] = updatedSession;
+    } else {
+      store.attendanceSessions.unshift(updatedSession);
+    }
+
+    for (const row of entries) {
+      const entryId = `${sessionId}_${row.student.id}`;
+      const idx = store.attendanceEntries.findIndex((e) => e.id === entryId);
+      const nextEntry: AttendanceEntry = {
+        id: entryId,
+        organisationId: instituteId,
+        sessionId,
+        batchId: batch.id,
+        batchName: batch.name,
+        date,
+        studentId: row.student.id,
+        studentName: row.student.fullName,
+        studentCode: row.student.studentCode,
+        linkedParentUids: row.student.linkedParentUids,
+        status: row.status,
+        sessionStatus: targetSessionStatus,
+        remarks: row.remarks?.trim().slice(0, 240) || undefined,
+        markedByUid: actor.uid,
+        createdAt: idx >= 0 ? store.attendanceEntries[idx].createdAt : nowIso,
+        updatedAt: nowIso,
+      };
+      if (idx >= 0) {
+        store.attendanceEntries[idx] = nextEntry;
+      } else {
+        store.attendanceEntries.unshift(nextEntry);
+      }
+    }
+
+    await logAuditEvent({
+      instituteId,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: isPostFinalCorrection
+        ? 'ATTENDANCE_CORRECTED'
+        : finalize
+          ? 'ATTENDANCE_FINALIZED'
+          : 'ATTENDANCE_DRAFT_SAVED',
+      targetType: 'attendanceSession',
+      targetId: sessionId,
+      outcome: 'success',
+      reason: correctionReason?.trim(),
+      summary: `${isPostFinalCorrection ? 'Corrected finalized' : finalize ? 'Finalized' : 'Saved draft'} attendance for ${batch.name} (${date}): ${presentCount} present, ${absentCount} absent, ${lateCount} late`,
+    });
+    return;
   }
 
   const wb = writeBatch(db);
@@ -1497,6 +2007,42 @@ export async function createFeeLedgerRecord(
   });
 
   const ledgerId = makeId('fee');
+  if (isDemoInstitute(instituteId)) {
+    getDemoStore().feeLedgers.unshift({
+      id: ledgerId,
+      organisationId: instituteId,
+      studentId: params.student.id,
+      studentName: params.student.fullName,
+      studentCode: params.student.studentCode,
+      linkedParentUids: params.student.linkedParentUids,
+      batchId: params.batch?.id || undefined,
+      batchName: params.batch?.name || undefined,
+      feeTitle: params.feeTitle.trim().slice(0, 140),
+      baseAmountPaise,
+      discountPaise,
+      scholarshipPaise,
+      finePaise,
+      netAmountPaise: calc.netAmountPaise,
+      paidAmountPaise: calc.paidAmountPaise,
+      balancePaise: calc.balancePaise,
+      dueDate: params.dueDate,
+      status: calc.status,
+      remindersPaused: calc.remindersPaused,
+      createdAt: new Date().toISOString(),
+    });
+    await logAuditEvent({
+      instituteId,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: 'FEE_LEDGER_CREATED',
+      targetType: 'feeLedger',
+      targetId: ledgerId,
+      outcome: 'success',
+      summary: `Created fee ledger "${params.feeTitle.trim()}" for ${params.student.fullName}`,
+    });
+    return;
+  }
   try {
     await setDoc(
       doc(db, 'institutes', instituteId, 'feeLedgers', ledgerId),
@@ -1584,6 +2130,54 @@ export async function recordExternalFeePayment(
     .slice(-4)
     .toUpperCase()}`;
 
+  if (isDemoInstitute(instituteId)) {
+    const store = getDemoStore();
+    store.feePayments.unshift({
+      id: paymentId,
+      organisationId: instituteId,
+      ledgerId: ledger.id,
+      studentId: ledger.studentId,
+      studentName: ledger.studentName,
+      studentCode: ledger.studentCode,
+      linkedParentUids: ledger.linkedParentUids,
+      receiptNumber,
+      amountPaise: signedPaise,
+      method: parsed.method,
+      externalRef: parsed.externalRef || undefined,
+      entryType: parsed.entryType,
+      reason: parsed.reason ? parsed.reason.slice(0, 240) : undefined,
+      recordedByUid: actor.uid,
+      recordedByName: actor.name,
+      paidDate: parsed.paidDate,
+      createdAt: new Date().toISOString(),
+    });
+    store.feeLedgers = store.feeLedgers.map((l) =>
+      l.id === ledger.id
+        ? {
+            ...l,
+            paidAmountPaise: calc.paidAmountPaise,
+            balancePaise: calc.balancePaise,
+            status: calc.status,
+            remindersPaused: calc.remindersPaused,
+            updatedAt: new Date().toISOString(),
+          }
+        : l,
+    );
+    await logAuditEvent({
+      instituteId,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: `FEE_${parsed.entryType.toUpperCase()}`,
+      targetType: 'feePayment',
+      targetId: paymentId,
+      outcome: 'success',
+      reason: parsed.reason || undefined,
+      summary: `Recorded ${parsed.entryType} (${receiptNumber}) via ${parsed.method} for ${ledger.studentName}; balance now ${calc.balancePaise} paise${calc.remindersPaused ? ' (reminders auto-stopped)' : ''}`,
+    });
+    return;
+  }
+
   const wb = writeBatch(db);
   wb.set(
     doc(db, 'institutes', instituteId, 'feePayments', paymentId),
@@ -1648,6 +2242,33 @@ export async function createExamRecord(
   },
 ): Promise<void> {
   const id = makeId('exm');
+  if (isDemoInstitute(instituteId)) {
+    getDemoStore().exams.unshift({
+      id,
+      organisationId: instituteId,
+      title: raw.title.trim().slice(0, 140),
+      batchId: raw.batch.id,
+      batchName: raw.batch.name,
+      subject: raw.subject.trim().slice(0, 120),
+      examDate: raw.examDate,
+      maxMarks: raw.maxMarks,
+      passMarks: raw.passMarks,
+      published: false,
+      createdAt: new Date().toISOString(),
+    });
+    await logAuditEvent({
+      instituteId,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: 'EXAM_CREATED',
+      targetType: 'exam',
+      targetId: id,
+      outcome: 'success',
+      summary: `Created exam "${raw.title.trim()}" for ${raw.batch.name}`,
+    });
+    return;
+  }
   try {
     await setDoc(doc(db, 'institutes', instituteId, 'exams', id), {
       organisationId: instituteId,
@@ -1688,6 +2309,52 @@ export async function saveExamMarksBatch(
   const existingMap = new Map<string, ExamMark>();
   for (const m of existingMarks) {
     if (m.examId === exam.id) existingMap.set(m.studentId, m);
+  }
+
+  if (isDemoInstitute(instituteId)) {
+    const store = getDemoStore();
+    const nowIso = new Date().toISOString();
+    for (const row of rows) {
+      const clamped = Math.max(0, Math.min(exam.maxMarks, row.marksObtained));
+      const grade = computeExamGrade(clamped, exam.maxMarks, exam.passMarks);
+      const markId = `${exam.id}_${row.student.id}`;
+      const idx = store.examMarks.findIndex((m) => m.id === markId);
+      const nextMark: ExamMark = {
+        id: markId,
+        organisationId: instituteId,
+        examId: exam.id,
+        examTitle: exam.title,
+        batchId: exam.batchId,
+        studentId: row.student.id,
+        studentName: row.student.fullName,
+        studentCode: row.student.studentCode,
+        linkedParentUids: row.student.linkedParentUids,
+        marksObtained: clamped,
+        maxMarks: exam.maxMarks,
+        grade,
+        published: exam.published,
+        enteredByUid: actor.uid,
+        createdAt: idx >= 0 ? store.examMarks[idx].createdAt : nowIso,
+        updatedAt: nowIso,
+      };
+      if (idx >= 0) {
+        store.examMarks[idx] = nextMark;
+      } else {
+        store.examMarks.push(nextMark);
+      }
+    }
+    await logAuditEvent({
+      instituteId,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: 'EXAM_MARKS_SAVED',
+      targetType: 'exam',
+      targetId: exam.id,
+      outcome: 'success',
+      summary: `Saved marks for ${rows.length} students in ${exam.title}`,
+    });
+    return;
   }
 
   const wb = writeBatch(db);
@@ -1749,6 +2416,27 @@ export async function publishExamResults(
   examMarks: ExamMark[],
   actor: { uid: string; name: string; role: string },
 ): Promise<void> {
+  if (isDemoInstitute(instituteId)) {
+    const store = getDemoStore();
+    store.exams = store.exams.map((ex) =>
+      ex.id === exam.id ? { ...ex, published: true, publishedByUid: actor.uid, updatedAt: new Date().toISOString() } : ex,
+    );
+    store.examMarks = store.examMarks.map((m) =>
+      m.examId === exam.id ? { ...m, published: true, updatedAt: new Date().toISOString() } : m,
+    );
+    await logAuditEvent({
+      instituteId,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: 'EXAM_RESULTS_PUBLISHED',
+      targetType: 'exam',
+      targetId: exam.id,
+      outcome: 'success',
+      summary: `Published results for "${exam.title}" to linked parents`,
+    });
+    return;
+  }
   const wb = writeBatch(db);
   wb.update(doc(db, 'institutes', instituteId, 'exams', exam.id), {
     published: true,
@@ -1794,6 +2482,22 @@ export async function createTimetableSlotRecord(
   },
 ): Promise<void> {
   const id = makeId('tt');
+  if (isDemoInstitute(instituteId)) {
+    getDemoStore().timetableSlots.push({
+      id,
+      organisationId: instituteId,
+      batchId: raw.batch.id,
+      batchName: raw.batch.name,
+      dayOfWeek: raw.dayOfWeek,
+      startTime: raw.startTime.trim().slice(0, 16),
+      endTime: raw.endTime.trim().slice(0, 16),
+      subject: raw.subject.trim().slice(0, 120),
+      teacherName: raw.teacherName.trim().slice(0, 120),
+      room: raw.room?.trim().slice(0, 64) || undefined,
+      createdAt: new Date().toISOString(),
+    });
+    return;
+  }
   try {
     await setDoc(
       doc(db, 'institutes', instituteId, 'timetableSlots', id),
@@ -1816,6 +2520,11 @@ export async function createTimetableSlotRecord(
 }
 
 export async function deleteTimetableSlotRecord(instituteId: string, slotId: string): Promise<void> {
+  if (isDemoInstitute(instituteId)) {
+    const store = getDemoStore();
+    store.timetableSlots = store.timetableSlots.filter((s) => s.id !== slotId);
+    return;
+  }
   try {
     await deleteDoc(doc(db, 'institutes', instituteId, 'timetableSlots', slotId));
   } catch (err) {
@@ -1835,6 +2544,20 @@ export async function createCalendarEventRecord(
   },
 ): Promise<void> {
   const id = makeId('evt');
+  if (isDemoInstitute(instituteId)) {
+    getDemoStore().calendarEvents.push({
+      id,
+      organisationId: instituteId,
+      title: raw.title.trim().slice(0, 140),
+      category: raw.category,
+      eventDate: raw.eventDate,
+      batchId: raw.batchId || undefined,
+      description: raw.description?.trim().slice(0, 400) || undefined,
+      createdByUid: actorUid,
+      createdAt: new Date().toISOString(),
+    });
+    return;
+  }
   try {
     await setDoc(
       doc(db, 'institutes', instituteId, 'calendarEvents', id),
@@ -1855,6 +2578,11 @@ export async function createCalendarEventRecord(
 }
 
 export async function deleteCalendarEventRecord(instituteId: string, eventId: string): Promise<void> {
+  if (isDemoInstitute(instituteId)) {
+    const store = getDemoStore();
+    store.calendarEvents = store.calendarEvents.filter((e) => e.id !== eventId);
+    return;
+  }
   try {
     await deleteDoc(doc(db, 'institutes', instituteId, 'calendarEvents', eventId));
   } catch (err) {
@@ -1885,6 +2613,24 @@ export async function createHomeworkRecord(
     resourceUrl: raw.resourceUrl ?? '',
   });
   const id = makeId('hw');
+  if (isDemoInstitute(instituteId)) {
+    getDemoStore().homework.unshift({
+      id,
+      organisationId: instituteId,
+      type: parsed.type,
+      title: parsed.title,
+      batchId: batch.id,
+      batchName: batch.name,
+      subject: parsed.subject,
+      description: parsed.description,
+      dueDate: parsed.dueDate || undefined,
+      resourceUrl: parsed.resourceUrl || undefined,
+      createdByUid: actor.uid,
+      createdByName: actor.name.slice(0, 120),
+      createdAt: new Date().toISOString(),
+    });
+    return;
+  }
   try {
     await setDoc(
       doc(db, 'institutes', instituteId, 'homework', id),
@@ -1909,6 +2655,11 @@ export async function createHomeworkRecord(
 }
 
 export async function deleteHomeworkRecord(instituteId: string, homeworkId: string): Promise<void> {
+  if (isDemoInstitute(instituteId)) {
+    const store = getDemoStore();
+    store.homework = store.homework.filter((h) => h.id !== homeworkId);
+    return;
+  }
   try {
     await deleteDoc(doc(db, 'institutes', instituteId, 'homework', homeworkId));
   } catch (err) {
@@ -1934,6 +2685,48 @@ export async function createAnnouncementRecord(
   }
   const id = makeId('ann');
   const status = raw.publishImmediately ? 'published' : 'draft';
+  if (isDemoInstitute(instituteId)) {
+    const store = getDemoStore();
+    const nowIso = new Date().toISOString();
+    store.announcements.unshift({
+      id,
+      organisationId: instituteId,
+      title: raw.title.trim().slice(0, 160),
+      body: raw.body.trim().slice(0, 2000),
+      audience: raw.audience,
+      batchId: raw.batchId || undefined,
+      aiAssisted: raw.aiAssisted,
+      approvedByUid: actor.uid,
+      approvedByName: actor.name.slice(0, 120),
+      status,
+      createdAt: nowIso,
+    });
+    store.communicationLogs.unshift({
+      id: makeId('com'),
+      organisationId: instituteId,
+      channel: 'in_app',
+      recipientLabel: `Audience: ${raw.audience}`,
+      subject: raw.title.trim().slice(0, 160),
+      body: raw.body.trim().slice(0, 1000),
+      aiDrafted: raw.aiAssisted,
+      status: raw.publishImmediately ? 'sent' : 'draft_pending_review',
+      approvedByUid: raw.publishImmediately ? actor.uid : undefined,
+      createdByUid: actor.uid,
+      createdAt: nowIso,
+    });
+    await logAuditEvent({
+      instituteId,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: raw.publishImmediately ? 'ANNOUNCEMENT_PUBLISHED' : 'ANNOUNCEMENT_DRAFTED',
+      targetType: 'announcement',
+      targetId: id,
+      outcome: 'success',
+      summary: `${raw.publishImmediately ? 'Published' : 'Saved draft'} notice "${raw.title.trim()}" (AI assisted: ${raw.aiAssisted ? 'yes' : 'no'})`,
+    });
+    return;
+  }
   try {
     await setDoc(
       doc(db, 'institutes', instituteId, 'announcements', id),
@@ -1991,6 +2784,32 @@ export async function publishDraftAnnouncement(
   announcement: Announcement,
   actor: { uid: string; name: string; role: string },
 ): Promise<void> {
+  if (isDemoInstitute(instituteId)) {
+    const store = getDemoStore();
+    store.announcements = store.announcements.map((a) =>
+      a.id === announcement.id
+        ? {
+            ...a,
+            status: 'published',
+            approvedByUid: actor.uid,
+            approvedByName: actor.name.slice(0, 120),
+            updatedAt: new Date().toISOString(),
+          }
+        : a,
+    );
+    await logAuditEvent({
+      instituteId,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: 'ANNOUNCEMENT_PUBLISHED',
+      targetType: 'announcement',
+      targetId: announcement.id,
+      outcome: 'success',
+      summary: `Approved and published draft notice "${announcement.title}"`,
+    });
+    return;
+  }
   try {
     await updateDoc(doc(db, 'institutes', instituteId, 'announcements', announcement.id), {
       status: 'published',
@@ -2021,6 +2840,23 @@ export async function createParentQueryRecord(
   raw: { category: ParentQuery['category']; subject: string; message: string },
 ): Promise<void> {
   const id = makeId('qry');
+  if (isDemoInstitute(instituteId)) {
+    getDemoStore().parentQueries.unshift({
+      id,
+      organisationId: instituteId,
+      category: raw.category,
+      studentId: student.id,
+      studentName: student.fullName,
+      linkedParentUids: student.linkedParentUids,
+      parentUid: actor.uid,
+      parentName: actor.name.slice(0, 120),
+      subject: raw.subject.trim().slice(0, 160),
+      message: raw.message.trim().slice(0, 1000),
+      status: 'open',
+      createdAt: new Date().toISOString(),
+    });
+    return;
+  }
   try {
     await setDoc(doc(db, 'institutes', instituteId, 'parentQueries', id), {
       organisationId: instituteId,
@@ -2048,6 +2884,22 @@ export async function replyParentQueryRecord(
   replyText: string,
   status: 'replied' | 'resolved',
 ): Promise<void> {
+  if (isDemoInstitute(instituteId)) {
+    const store = getDemoStore();
+    store.parentQueries = store.parentQueries.map((item) =>
+      item.id === pq.id
+        ? {
+            ...item,
+            replyText: replyText.trim().slice(0, 1000),
+            repliedByUid: actor.uid,
+            repliedByName: actor.name.slice(0, 120),
+            status,
+            updatedAt: new Date().toISOString(),
+          }
+        : item,
+    );
+    return;
+  }
   try {
     await updateDoc(doc(db, 'institutes', instituteId, 'parentQueries', pq.id), {
       replyText: replyText.trim().slice(0, 1000),
@@ -2074,6 +2926,22 @@ export async function createEnquiryRecord(
   },
 ): Promise<void> {
   const id = makeId('enq');
+  if (isDemoInstitute(instituteId)) {
+    getDemoStore().enquiries.unshift({
+      id,
+      organisationId: instituteId,
+      studentName: raw.studentName.trim().slice(0, 120),
+      parentName: raw.parentName.trim().slice(0, 120),
+      phone: raw.phone.trim().slice(0, 32),
+      email: raw.email?.trim().slice(0, 200) || undefined,
+      interestedCourse: raw.interestedCourse.trim().slice(0, 120),
+      notes: raw.notes?.trim().slice(0, 500) || undefined,
+      status: 'new',
+      createdByUid: actorUid,
+      createdAt: new Date().toISOString(),
+    });
+    return;
+  }
   try {
     await setDoc(
       doc(db, 'institutes', instituteId, 'enquiries', id),
@@ -2101,6 +2969,13 @@ export async function updateEnquiryStatus(
   enquiryId: string,
   status: Enquiry['status'],
 ): Promise<void> {
+  if (isDemoInstitute(instituteId)) {
+    const store = getDemoStore();
+    store.enquiries = store.enquiries.map((item) =>
+      item.id === enquiryId ? { ...item, status, updatedAt: new Date().toISOString() } : item,
+    );
+    return;
+  }
   try {
     await updateDoc(doc(db, 'institutes', instituteId, 'enquiries', enquiryId), {
       status,
@@ -2117,6 +2992,20 @@ export async function createLeaveRequestRecord(
   raw: { fromDate: string; toDate: string; reason: string },
 ): Promise<void> {
   const id = makeId('lv');
+  if (isDemoInstitute(instituteId)) {
+    getDemoStore().leaveRequests.unshift({
+      id,
+      organisationId: instituteId,
+      staffUid: actor.uid,
+      staffName: actor.name.slice(0, 120),
+      fromDate: raw.fromDate,
+      toDate: raw.toDate,
+      reason: raw.reason.trim().slice(0, 400),
+      status: 'pending',
+      createdAt: new Date().toISOString(),
+    });
+    return;
+  }
   try {
     await setDoc(doc(db, 'institutes', instituteId, 'leaveRequests', id), {
       organisationId: instituteId,
@@ -2140,6 +3029,26 @@ export async function reviewLeaveRequestRecord(
   actor: { uid: string; name: string; role: string },
   decision: 'approved' | 'rejected',
 ): Promise<void> {
+  if (isDemoInstitute(instituteId)) {
+    const store = getDemoStore();
+    store.leaveRequests = store.leaveRequests.map((item) =>
+      item.id === leave.id
+        ? { ...item, status: decision, reviewedByUid: actor.uid, updatedAt: new Date().toISOString() }
+        : item,
+    );
+    await logAuditEvent({
+      instituteId,
+      actorUid: actor.uid,
+      actorName: actor.name,
+      actorRole: actor.role,
+      action: `LEAVE_${decision.toUpperCase()}`,
+      targetType: 'leaveRequest',
+      targetId: leave.id,
+      outcome: 'success',
+      summary: `${decision} leave request for ${leave.staffName} (${leave.fromDate} to ${leave.toDate})`,
+    });
+    return;
+  }
   try {
     await updateDoc(doc(db, 'institutes', instituteId, 'leaveRequests', leave.id), {
       status: decision,
@@ -2169,6 +3078,20 @@ export async function requestPreviewPlanChange(
   notes?: string,
 ): Promise<void> {
   const id = makeId('pln');
+  if (isDemoInstitute(institute.id)) {
+    getDemoStore().planRequests.unshift({
+      id,
+      instituteId: institute.id,
+      instituteName: institute.name,
+      currentPlan: institute.planTier,
+      requestedPlan,
+      requestedByUid: actorUid,
+      status: 'preview_pending',
+      notes: notes?.trim().slice(0, 300) || undefined,
+      createdAt: new Date().toISOString(),
+    });
+    return;
+  }
   try {
     await setDoc(
       doc(db, 'planPreviewRequests', id),
@@ -2208,6 +3131,9 @@ export async function listSuperAdminConsoleData(): Promise<{
 }
 
 export async function listOwnPlanPreviewRequests(uid: string): Promise<PlanPreviewRequest[]> {
+  if (uid === DEMO_STAFF_UID || uid === DEMO_PARENT_UID) {
+    return [...getDemoStore().planRequests];
+  }
   try {
     const q = query(collection(db, 'planPreviewRequests'), where('requestedByUid', '==', uid), limit(30));
     const snap = await getDocs(q);

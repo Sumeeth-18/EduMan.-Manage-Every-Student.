@@ -15,6 +15,7 @@
     "SUPER_ADMIN_EMAILS": "sumeeth.develops@gmail.com",
     "RESEND_DAILY_CAP": "100",
     "RESEND_MONTHLY_CAP": "3000",
+    "RESEND_FROM_EMAIL": "",
     "SMS_ENABLED": "false",
     "STORAGE_ENABLED": "false"
   }
